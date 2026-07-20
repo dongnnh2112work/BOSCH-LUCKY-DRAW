@@ -28,6 +28,8 @@ export interface Winner {
   full_name: string;
   prize_name: string;
   won_at: string;
+  status?: "awarded" | "forfeited";
+  forfeited_at?: string | null;
 }
 
 export interface DrawState {

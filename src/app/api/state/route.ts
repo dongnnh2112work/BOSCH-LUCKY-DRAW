@@ -25,16 +25,17 @@ export async function GET() {
       title: string;
       full_name: string;
       prize_name: string;
+      status: "awarded" | "forfeited";
     }[] = [];
     if (winnerIds.length) {
       const { data, error: winnerError } = await supabase
         .from("winners")
-        .select("id, employee_id, prize_id, won_at, employees(employee_code, title, full_name), prizes(name)")
+        .select("id, employee_id, prize_id, won_at, status, employees(employee_code, title, full_name), prizes(name)")
         .in("id", winnerIds);
       if (winnerError) throw winnerError;
       winners = winnerIds.flatMap((id) => {
         const row = data.find((item) => item.id === id);
-        if (!row) return [];
+        if (!row || (row.status ?? "awarded") === "forfeited") return [];
         const employee = Array.isArray(row.employees) ? row.employees[0] : row.employees;
         const prize = Array.isArray(row.prizes) ? row.prizes[0] : row.prizes;
         return [{
@@ -46,6 +47,7 @@ export async function GET() {
           title: employee?.title ?? "",
           full_name: employee?.full_name ?? "",
           prize_name: prize?.name ?? "",
+          status: "awarded" as const,
         }];
       });
     }
@@ -63,7 +65,7 @@ export async function GET() {
     return NextResponse.json({
       ...state,
       prize_name: prizeName,
-      winner_ids: winnerIds,
+      winner_ids: winners.map((winner) => winner.id),
       winner: winners[0] ?? null,
       winners,
     });

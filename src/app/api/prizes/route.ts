@@ -24,10 +24,11 @@ export async function GET() {
     const supabase = createAdminSupabase();
     const [{ data: prizes, error }, { data: winners }] = await Promise.all([
       supabase.from("prizes").select("*").order("sort_order"),
-      supabase.from("winners").select("prize_id"),
+      supabase.from("winners").select("prize_id, status"),
     ]);
     if (error) throw error;
     const counts = (winners ?? []).reduce<Record<string, number>>((acc, row) => {
+      if ((row.status ?? "awarded") !== "awarded") return acc;
       acc[row.prize_id] = (acc[row.prize_id] ?? 0) + 1;
       return acc;
     }, {});

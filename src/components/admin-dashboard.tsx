@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Award, ChevronRight, CircleGauge, Download, Gift, History, ListFilter,
   LoaderCircle, MonitorPlay, MonitorUp, Pencil, Plus, RefreshCcw, Search, Sparkles,
-  Trash2, Upload, Users, X,
+  Trash2, Upload, UserX, Users, X,
 } from "lucide-react";
 import { parseEmployeeFile } from "@/lib/import-employees";
 import { formatEmployeeName, type Employee, type ImportEmployee, type Prize, type Winner } from "@/types";
@@ -212,6 +212,29 @@ export function AdminDashboard() {
     }
   }
 
+  async function forfeitWinner(winner: Winner) {
+    if ((winner.status ?? "awarded") !== "awarded") return;
+    if (!window.confirm(
+      `Đánh dấu ${formatEmployeeName(winner)} không nhận giải?\n\nChỉ hủy người này. Các người khác trong cùng vòng vẫn giữ giải. Người này sẽ không được quay lại.`,
+    )) return;
+    try {
+      const result = await request<{ remaining_slots?: number }>("/api/draw", {
+        method: "POST",
+        body: JSON.stringify({ action: "forfeit", winner_id: winner.id }),
+      });
+      const slots = result.remaining_slots;
+      flash(
+        "ok",
+        typeof slots === "number"
+          ? `Đã trả 1 suất · ${formatEmployeeName(winner)}. Còn ${slots} suất — có thể quay 1 người thay thế.`
+          : `Đã trả 1 suất · ${formatEmployeeName(winner)}. Có thể quay lại.`,
+      );
+      await loadData();
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Không thể hủy giải");
+    }
+  }
+
   const navigation: { id: Tab; label: string; icon: typeof Gift }[] = [
     { id: "draw", label: "Điều khiển quay", icon: Sparkles },
     { id: "employees", label: "Danh sách nhân viên", icon: Users },
@@ -342,10 +365,22 @@ export function AdminDashboard() {
                         {winners.slice(0, 5).map((winner, index) => (
                           <div key={winner.id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
                             <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-sm font-bold text-violet-700 shadow-sm">{index + 1}</div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold">{formatEmployeeName(winner)}</p>
-                              <p className="truncate text-xs text-slate-400">{winner.prize_name}</p>
+                              <p className="truncate text-xs text-slate-400">
+                                {winner.prize_name}
+                                {(winner.status ?? "awarded") === "forfeited" ? " · Không nhận giải" : ""}
+                              </p>
                             </div>
+                            {(winner.status ?? "awarded") === "awarded" && (
+                              <button
+                                type="button"
+                                className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                                onClick={() => void forfeitWinner(winner)}
+                              >
+                                Không nhận
+                              </button>
+                            )}
                           </div>
                         ))}
                         {!winners.length && <Empty text="Chưa có kết quả trúng thưởng" />}
@@ -383,7 +418,7 @@ export function AdminDashboard() {
                     <div className="flex flex-wrap gap-3 border-b border-slate-200 p-4">
                       <div className="relative min-w-[240px] flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
-                        <input className="input pl-10" placeholder="Tìm mã, họ tên hoặc phòng ban..." value={search} onChange={(event) => setSearch(event.target.value)} />
+                        <input className="input pl-10" placeholder="Tìm mã, danh xưng hoặc họ tên..." value={search} onChange={(event) => setSearch(event.target.value)} />
                       </div>
                       <button className="btn btn-ghost"><ListFilter size={17} /> {filteredEmployees.length} kết quả</button>
                     </div>
@@ -452,10 +487,49 @@ export function AdminDashboard() {
                   </SectionTitle>
                   <div className="panel overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[760px] text-left text-sm">
-                        <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-4">Thời gian</th><th className="px-5 py-4">Mã NV</th><th className="px-5 py-4">Người trúng</th><th className="px-5 py-4">Giải thưởng</th></tr></thead>
+                      <table className="w-full min-w-[860px] text-left text-sm">
+                        <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-400">
+                          <tr>
+                            <th className="px-5 py-4">Thời gian</th>
+                            <th className="px-5 py-4">Mã NV</th>
+                            <th className="px-5 py-4">Người trúng</th>
+                            <th className="px-5 py-4">Giải thưởng</th>
+                            <th className="px-5 py-4">Trạng thái</th>
+                            <th className="px-5 py-4 text-right">Thao tác</th>
+                          </tr>
+                        </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {winners.map((winner) => <tr key={winner.id}><td className="px-5 py-4 text-slate-400">{new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" }).format(new Date(winner.won_at))}</td><td className="px-5 py-4 font-mono font-bold text-violet-700">{winner.employee_code}</td><td className="px-5 py-4 font-semibold">{formatEmployeeName(winner)}</td><td className="px-5 py-4"><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">{winner.prize_name}</span></td></tr>)}
+                          {winners.map((winner) => {
+                            const forfeited = (winner.status ?? "awarded") === "forfeited";
+                            return (
+                              <tr key={winner.id} className={forfeited ? "bg-slate-50/80" : undefined}>
+                                <td className="px-5 py-4 text-slate-400">
+                                  {new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" }).format(new Date(winner.won_at))}
+                                </td>
+                                <td className="px-5 py-4 font-mono font-bold text-violet-700">{winner.employee_code}</td>
+                                <td className="px-5 py-4 font-semibold">{formatEmployeeName(winner)}</td>
+                                <td className="px-5 py-4">
+                                  <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">{winner.prize_name}</span>
+                                </td>
+                                <td className="px-5 py-4">
+                                  {forfeited
+                                    ? <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">Không nhận giải</span>
+                                    : <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Đã trao</span>}
+                                </td>
+                                <td className="px-5 py-4 text-right">
+                                  {!forfeited && (
+                                    <button
+                                      type="button"
+                                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                                      onClick={() => void forfeitWinner(winner)}
+                                    >
+                                      <UserX size={14} /> Không nhận giải
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                       {!winners.length && <Empty text="Chưa có người trúng thưởng" />}

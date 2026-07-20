@@ -103,7 +103,9 @@ export async function demoPrizes() {
   return database.prizes
     .map((prize) => ({
       ...prize,
-      awarded: database.winners.filter((winner) => winner.prize_id === prize.id).length,
+      awarded: database.winners.filter(
+        (winner) => winner.prize_id === prize.id && (winner.status ?? "awarded") === "awarded",
+      ).length,
     }))
     .sort((a, b) => a.sort_order - b.sort_order);
 }
@@ -141,7 +143,9 @@ export async function demoDraw(prizeId: string, requestedCount = 1) {
   return mutate((database) => {
     const prize = database.prizes.find((item) => item.id === prizeId && item.is_active);
     if (!prize) throw new Error("Giải thưởng không tồn tại hoặc đã tắt");
-    const awarded = database.winners.filter((winner) => winner.prize_id === prizeId).length;
+    const awarded = database.winners.filter(
+      (winner) => winner.prize_id === prizeId && (winner.status ?? "awarded") === "awarded",
+    ).length;
     const remainingQuota = prize.quantity - awarded;
     if (remainingQuota <= 0) {
       throw new Error("Giải thưởng đã đủ số lượng");
@@ -166,6 +170,7 @@ export async function demoDraw(prizeId: string, requestedCount = 1) {
         full_name: employee.full_name,
         prize_name: prize.name,
         won_at: now,
+        status: "awarded",
       };
     });
     database.winners.unshift(...winners);
@@ -205,17 +210,62 @@ export async function demoState(): Promise<DrawState> {
     : database.state.winner_id ? [database.state.winner_id] : [];
   const winners = winnerIds
     .map((id) => database.winners.find((winner) => winner.id === id))
-    .filter((winner): winner is Winner => Boolean(winner));
+    .filter((winner): winner is Winner => {
+      if (!winner) return false;
+      return (winner.status ?? "awarded") === "awarded";
+    });
   const prize = database.state.prize_id
     ? database.prizes.find((item) => item.id === database.state.prize_id)
     : null;
   return {
     ...database.state,
     prize_name: prize?.name ?? winners[0]?.prize_name ?? null,
-    winner_ids: winnerIds,
+    winner_ids: winners.map((winner) => winner.id),
     winner: winners[0] ?? null,
     winners,
   };
+}
+
+export async function demoForfeitWinner(winnerId: string) {
+  return mutate((database) => {
+    const winner = database.winners.find((item) => item.id === winnerId);
+    if (!winner) throw new Error("Không tìm thấy người trúng thưởng");
+    if ((winner.status ?? "awarded") !== "awarded") {
+      throw new Error("Người này đã được đánh dấu không nhận giải");
+    }
+    winner.status = "forfeited";
+    winner.forfeited_at = new Date().toISOString();
+
+    const currentIds = database.state.winner_ids?.length
+      ? database.state.winner_ids
+      : database.state.winner_id ? [database.state.winner_id] : [];
+    const nextIds = currentIds.filter((id) => id !== winnerId);
+    const wasOnDisplay = currentIds.includes(winnerId);
+
+    if (wasOnDisplay) {
+      if (!nextIds.length) {
+        database.state.phase = "idle";
+        database.state.winner_id = null;
+        database.state.winner_ids = [];
+      } else {
+        database.state.phase = "winner";
+        database.state.winner_id = nextIds[0];
+        database.state.winner_ids = nextIds;
+      }
+      database.state.sequence += 1;
+    }
+
+    const prize = database.prizes.find((item) => item.id === winner.prize_id);
+    const remainingAwarded = database.winners.filter(
+      (item) => item.prize_id === winner.prize_id && (item.status ?? "awarded") === "awarded",
+    ).length;
+
+    return {
+      winner,
+      remaining_awarded: remainingAwarded,
+      remaining_slots: Math.max((prize?.quantity ?? 0) - remainingAwarded, 0),
+    };
+  });
 }
 
 export async function demoReset() {

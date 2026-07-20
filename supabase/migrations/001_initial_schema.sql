@@ -24,7 +24,9 @@ create table public.winners (
   id uuid primary key default gen_random_uuid(),
   employee_id uuid not null unique references public.employees(id) on delete restrict,
   prize_id uuid not null references public.prizes(id) on delete restrict,
-  won_at timestamptz not null default now()
+  won_at timestamptz not null default now(),
+  status text not null default 'awarded' check (status in ('awarded', 'forfeited')),
+  forfeited_at timestamptz
 );
 
 create type public.draw_phase as enum ('idle', 'spinning', 'revealing', 'winner');
@@ -91,7 +93,8 @@ begin
 
   select count(*) into awarded_count
   from public.winners
-  where prize_id = selected_prize_id;
+  where prize_id = selected_prize_id
+    and status = 'awarded';
 
   if awarded_count >= selected_prize.quantity then
     raise exception 'Giải thưởng đã đủ số lượng';

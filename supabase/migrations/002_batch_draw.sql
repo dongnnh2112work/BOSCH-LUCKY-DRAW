@@ -46,7 +46,8 @@ begin
 
   select count(*) into awarded_count
   from public.winners w
-  where w.prize_id = selected_prize_id;
+  where w.prize_id = selected_prize_id
+    and coalesce(w.status, 'awarded') = 'awarded';
 
   if awarded_count >= selected_prize.quantity then
     raise exception 'Giải thưởng đã đủ số lượng';

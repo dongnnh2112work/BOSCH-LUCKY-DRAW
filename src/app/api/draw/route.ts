@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   demoDraw,
+  demoForfeitWinner,
   demoReset,
   demoSetPhase,
   demoWinners,
@@ -19,30 +20,44 @@ function failure(error: unknown, status = 400) {
   );
 }
 
+function mapWinnerRow(row: {
+  id: string;
+  employee_id: string;
+  prize_id: string;
+  won_at: string;
+  status?: string | null;
+  forfeited_at?: string | null;
+  employees?: unknown;
+  prizes?: unknown;
+}) {
+  const employee = Array.isArray(row.employees) ? row.employees[0] : row.employees;
+  const prize = Array.isArray(row.prizes) ? row.prizes[0] : row.prizes;
+  const emp = employee as { employee_code?: string; title?: string; full_name?: string } | null;
+  const prz = prize as { name?: string } | null;
+  return {
+    id: row.id,
+    employee_id: row.employee_id,
+    prize_id: row.prize_id,
+    won_at: row.won_at,
+    status: (row.status === "forfeited" ? "forfeited" : "awarded") as "awarded" | "forfeited",
+    forfeited_at: row.forfeited_at ?? null,
+    employee_code: emp?.employee_code ?? "",
+    title: emp?.title ?? "",
+    full_name: emp?.full_name ?? "",
+    prize_name: prz?.name ?? "",
+  };
+}
+
 export async function GET() {
   try {
     if (isDemoMode()) return NextResponse.json(await demoWinners());
     const supabase = createAdminSupabase();
     const { data, error } = await supabase
       .from("winners")
-      .select("id, employee_id, prize_id, won_at, employees(employee_code, title, full_name), prizes(name)")
+      .select("id, employee_id, prize_id, won_at, status, forfeited_at, employees(employee_code, title, full_name), prizes(name)")
       .order("won_at", { ascending: false });
     if (error) throw error;
-    const winners = (data ?? []).map((row) => {
-      const employee = Array.isArray(row.employees) ? row.employees[0] : row.employees;
-      const prize = Array.isArray(row.prizes) ? row.prizes[0] : row.prizes;
-      return {
-        id: row.id,
-        employee_id: row.employee_id,
-        prize_id: row.prize_id,
-        won_at: row.won_at,
-        employee_code: employee?.employee_code ?? "",
-        title: employee?.title ?? "",
-        full_name: employee?.full_name ?? "",
-        prize_name: prize?.name ?? "",
-      };
-    });
-    return NextResponse.json(winners);
+    return NextResponse.json((data ?? []).map(mapWinnerRow));
   } catch (error) {
     return failure(error, 500);
   }
@@ -60,6 +75,10 @@ export async function POST(request: NextRequest) {
         action: z.literal("idle"),
         prize_id: z.string().uuid().nullable().optional(),
       }),
+      z.object({
+        action: z.literal("forfeit"),
+        winner_id: z.string().uuid(),
+      }),
       z.object({ action: z.literal("reset") }),
     ]).parse(await request.json());
 
@@ -71,6 +90,10 @@ export async function POST(request: NextRequest) {
       if (body.action === "idle") {
         await demoSetPhase("idle", { prizeId: body.prize_id ?? null });
         return NextResponse.json({ ok: true });
+      }
+      if (body.action === "forfeit") {
+        const result = await demoForfeitWinner(body.winner_id);
+        return NextResponse.json({ ok: true, ...result });
       }
       const winners = await demoDraw(body.prize_id, body.count);
       const firstWinner = winners[0];
@@ -108,6 +131,15 @@ export async function POST(request: NextRequest) {
         .eq("id", true);
       if (error) throw error;
       return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === "forfeit") {
+      const { data, error } = await supabase.rpc("forfeit_winner", {
+        p_winner_id: body.winner_id,
+      });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      return NextResponse.json({ ok: true, ...row });
     }
 
     const { data, error } = await supabase.rpc("draw_winners", {
@@ -152,6 +184,7 @@ export async function POST(request: NextRequest) {
         full_name: winner.full_name,
         prize_name: winner.prize_name,
         won_at: winner.won_at,
+        status: "awarded" as const,
       })),
     });
   } catch (error) {
