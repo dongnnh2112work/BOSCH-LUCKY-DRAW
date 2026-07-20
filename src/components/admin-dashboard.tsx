@@ -1,0 +1,524 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Award, ChevronRight, CircleGauge, Download, Gift, History, ListFilter,
+  LoaderCircle, MonitorPlay, MonitorUp, Pencil, Plus, RefreshCcw, Search, Sparkles,
+  Trash2, Upload, Users, X,
+} from "lucide-react";
+import { parseEmployeeFile } from "@/lib/import-employees";
+import { formatEmployeeName, type Employee, type ImportEmployee, type Prize, type Winner } from "@/types";
+
+type Tab = "draw" | "employees" | "prizes" | "history";
+type EmployeeDraft = Pick<Employee, "employee_code" | "title" | "full_name" | "is_active"> & { id?: string };
+type PrizeDraft = Pick<Prize, "name" | "quantity" | "sort_order" | "is_active"> & { id?: string };
+
+const emptyEmployee: EmployeeDraft = { employee_code: "", title: "", full_name: "", is_active: true };
+const emptyPrize: PrizeDraft = { name: "", quantity: 1, sort_order: 0, is_active: true };
+
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...options?.headers },
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error ?? "Yêu cầu thất bại");
+  return body;
+}
+
+export function AdminDashboard() {
+  const [tab, setTab] = useState<Tab>("draw");
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [prizes, setPrizes] = useState<Prize[]>([]);
+  const [winners, setWinners] = useState<Winner[]>([]);
+  const [selectedPrize, setSelectedPrize] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [drawing, setDrawing] = useState(false);
+  const [drawCount, setDrawCount] = useState(1);
+  const [notice, setNotice] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+  const [search, setSearch] = useState("");
+  const [employeeDraft, setEmployeeDraft] = useState<EmployeeDraft | null>(null);
+  const [prizeDraft, setPrizeDraft] = useState<PrizeDraft | null>(null);
+  const [importRows, setImportRows] = useState<ImportEmployee[]>([]);
+  const [importErrors, setImportErrors] = useState<{ row: number; message: string }[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const [employeeData, prizeData, winnerData] = await Promise.all([
+        request<Employee[]>("/api/employees"),
+        request<Prize[]>("/api/prizes"),
+        request<Winner[]>("/api/draw"),
+      ]);
+      setEmployees(employeeData);
+      setPrizes(prizeData);
+      setWinners(winnerData);
+      setSelectedPrize((current) => current || prizeData.find((prize) => prize.is_active)?.id || "");
+      setNotice(null);
+    } catch (error) {
+      setNotice({ type: "error", text: error instanceof Error ? error.message : "Không tải được dữ liệu" });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadData(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadData]);
+
+  const eligible = employees.filter((employee) => employee.is_active && !employee.won_at).length;
+  const currentPrize = prizes.find((prize) => prize.id === selectedPrize);
+  const remainingPrizeSlots = currentPrize
+    ? Math.max(0, currentPrize.quantity - (currentPrize.awarded ?? 0))
+    : 0;
+  const maxDrawCount = Math.min(10, eligible, remainingPrizeSlots);
+  const selectedDrawCount = maxDrawCount > 0 ? Math.min(Math.max(1, drawCount), maxDrawCount) : 1;
+  const filteredEmployees = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("vi");
+    if (!term) return employees;
+    return employees.filter((employee) =>
+      [employee.employee_code, employee.title, employee.full_name]
+        .some((value) => value.toLocaleLowerCase("vi").includes(term)),
+    );
+  }, [employees, search]);
+
+  function flash(type: "ok" | "error", text: string) {
+    setNotice({ type, text });
+    window.setTimeout(() => setNotice(null), 4500);
+  }
+
+  async function saveEmployee() {
+    if (!employeeDraft) return;
+    try {
+      await request("/api/employees", {
+        method: employeeDraft.id ? "PATCH" : "POST",
+        body: JSON.stringify(employeeDraft),
+      });
+      setEmployeeDraft(null);
+      flash("ok", "Đã lưu nhân viên");
+      await loadData();
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Không thể lưu");
+    }
+  }
+
+  async function deleteEmployee(employee: Employee) {
+    if (!window.confirm(`Xóa ${employee.full_name} khỏi danh sách?`)) return;
+    try {
+      await request("/api/employees", { method: "DELETE", body: JSON.stringify({ id: employee.id }) });
+      flash("ok", "Đã xóa nhân viên");
+      await loadData();
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Không thể xóa");
+    }
+  }
+
+  async function savePrize() {
+    if (!prizeDraft) return;
+    try {
+      await request("/api/prizes", { method: "POST", body: JSON.stringify(prizeDraft) });
+      setPrizeDraft(null);
+      flash("ok", "Đã lưu hạng mục giải");
+      await loadData();
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Không thể lưu");
+    }
+  }
+
+  async function deletePrize(prize: Prize) {
+    if (!window.confirm(`Xóa hạng mục “${prize.name}”?`)) return;
+    try {
+      await request("/api/prizes", { method: "DELETE", body: JSON.stringify({ id: prize.id }) });
+      flash("ok", "Đã xóa hạng mục");
+      await loadData();
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Không thể xóa");
+    }
+  }
+
+  async function handleFile(file?: File) {
+    if (!file) return;
+    const parsed = await parseEmployeeFile(file);
+    setImportRows(parsed.valid);
+    setImportErrors(parsed.errors);
+  }
+
+  async function confirmImport() {
+    try {
+      await request("/api/employees", { method: "POST", body: JSON.stringify(importRows) });
+      flash("ok", `Đã nhập ${importRows.length} nhân viên`);
+      setImportRows([]);
+      setImportErrors([]);
+      if (fileRef.current) fileRef.current.value = "";
+      await loadData();
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Import thất bại");
+    }
+  }
+
+  async function draw() {
+    if (!selectedPrize) return flash("error", "Hãy chọn một hạng mục giải");
+    if (maxDrawCount <= 0) return flash("error", "Không còn suất để quay");
+    const count = selectedDrawCount;
+    setDrawing(true);
+    try {
+      const result = await request<{ winners: Winner[] }>("/api/draw", {
+        method: "POST",
+        body: JSON.stringify({ action: "draw", prize_id: selectedPrize, count }),
+      });
+      flash(
+        "ok",
+        result.winners.length === 1
+          ? `Kết quả: ${formatEmployeeName(result.winners[0])}`
+          : `Đã tìm thấy ${result.winners.length} người trúng thưởng`,
+      );
+      await loadData();
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Không thể quay");
+    } finally {
+      setDrawing(false);
+    }
+  }
+
+  async function returnToIdle() {
+    try {
+      await request("/api/draw", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "idle",
+          prize_id: selectedPrize || null,
+        }),
+      });
+      flash(
+        "ok",
+        selectedPrize
+          ? `Đã về màn chờ · chuẩn bị ${prizes.find((prize) => prize.id === selectedPrize)?.name ?? "giải tiếp theo"}`
+          : "Đã đưa Display về màn chờ",
+      );
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Không thể về màn chờ");
+    }
+  }
+
+  async function resetAll() {
+    if (!window.confirm("Xóa toàn bộ lịch sử và đưa tất cả nhân viên trở lại vòng quay?")) return;
+    try {
+      await request("/api/draw", { method: "POST", body: JSON.stringify({ action: "reset" }) });
+      flash("ok", "Đã reset chương trình");
+      await loadData();
+    } catch (error) {
+      flash("error", error instanceof Error ? error.message : "Không thể reset");
+    }
+  }
+
+  const navigation: { id: Tab; label: string; icon: typeof Gift }[] = [
+    { id: "draw", label: "Điều khiển quay", icon: Sparkles },
+    { id: "employees", label: "Danh sách nhân viên", icon: Users },
+    { id: "prizes", label: "Hạng mục giải", icon: Gift },
+    { id: "history", label: "Lịch sử trúng", icon: History },
+  ];
+
+  return (
+    <main className="min-h-screen bg-[radial-gradient(circle_at_88%_-5%,#f3e8ff_0%,transparent_38%),radial-gradient(circle_at_-5%_110%,#e0f2ff_0%,transparent_40%),linear-gradient(135deg,#f8f6fd_0%,#f1ecfb_55%,#f9fbfd_100%)]">
+      <header className="h-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl flex items-center px-5 lg:px-8 sticky top-0 z-30">
+        <div className="brand-mark">MB</div>
+        <div className="ml-3">
+          <div className="font-bold tracking-tight">Lucky Draw Console</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[.2em] holo-text">Tiến Bước Rực Rỡ · Vạn Dặm Thăng Hoa</div>
+        </div>
+        <a href="/display" target="_blank" className="btn btn-ghost ml-auto text-sm">
+          <MonitorUp size={17} /> <span className="hidden sm:inline">Mở Display</span>
+        </a>
+      </header>
+
+      <div className="flex min-h-[calc(100vh-5rem)]">
+        <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200 bg-white/70 p-4">
+          <nav className="space-y-1">
+            {navigation.map(({ id, label, icon: Icon }) => (
+              <button key={id} onClick={() => setTab(id)}
+                className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+                  tab === id ? "bg-violet-700 text-white shadow-lg shadow-violet-800/20" : "text-slate-600 hover:bg-slate-100"
+                }`}>
+                <Icon size={18} /> {label}
+                {tab === id && <ChevronRight size={16} className="ml-auto" />}
+              </button>
+            ))}
+          </nav>
+          <div className="mt-8 rounded-2xl bg-[linear-gradient(150deg,#1d0b6b,#3a0f8f_55%,#6b28d9)] p-4 text-white shadow-lg shadow-violet-900/20">
+            <p className="text-[10px] uppercase tracking-[.2em] text-cyan-300">System status</p>
+            <div className="mt-3 flex items-center gap-2 text-sm">
+              <span className={`size-2 rounded-full ${notice?.type === "error" ? "bg-red-400" : "bg-emerald-400 animate-pulse"}`} />
+              {notice?.type === "error" ? "Cần cấu hình" : "Sẵn sàng vận hành"}
+            </div>
+          </div>
+        </aside>
+
+        <section className="min-w-0 flex-1 p-4 pb-24 md:p-8">
+          {notice && (
+            <div className={`fixed right-5 top-24 z-50 max-w-md rounded-xl px-5 py-3 text-sm font-medium text-white shadow-2xl ${
+              notice.type === "ok" ? "bg-emerald-600" : "bg-red-600"
+            }`}>{notice.text}</div>
+          )}
+
+          {loading ? (
+            <div className="h-72 grid place-items-center text-slate-400"><LoaderCircle className="animate-spin" size={34} /></div>
+          ) : (
+            <>
+              {tab === "draw" && (
+                <div className="mx-auto max-w-6xl">
+                  <div className="mb-7">
+                    <p className="text-xs font-bold uppercase tracking-[.22em] text-violet-700">Live operation</p>
+                    <h1 className="mt-2 text-3xl font-bold tracking-tight">Điều khiển quay số</h1>
+                    <p className="mt-2 text-sm text-slate-500">Kết quả được chốt an toàn trước khi animation chạy trên màn hình LED.</p>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <Metric icon={Users} label="Còn trong vòng quay" value={eligible} note={`Tổng ${employees.length} nhân viên`} />
+                    <Metric icon={Award} label="Đã trao giải" value={winners.length} note="Trong chương trình" />
+                    <Metric icon={CircleGauge} label="Tiến độ chương trình" value={`${prizes.reduce((n,p)=>n+(p.awarded??0),0)}/${prizes.reduce((n,p)=>n+p.quantity,0)}`} note="Tất cả hạng mục" />
+                  </div>
+
+                  <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_.75fr]">
+                    <div className="panel relative overflow-hidden p-6 md:p-10">
+                      <div className="absolute right-0 top-0 h-40 w-40 rounded-bl-full bg-violet-50" />
+                      <div className="relative">
+                        <label className="text-xs font-bold uppercase tracking-[.17em] text-slate-400">Hạng mục đang quay</label>
+                        <select className="input mt-3 h-14 text-lg font-semibold" value={selectedPrize} onChange={(event) => setSelectedPrize(event.target.value)}>
+                          <option value="">Chọn giải thưởng</option>
+                          {prizes.filter((prize) => prize.is_active).map((prize) => (
+                            <option key={prize.id} value={prize.id}>{prize.name} — {prize.awarded ?? 0}/{prize.quantity}</option>
+                          ))}
+                        </select>
+
+                        <div className="my-9 flex items-center gap-4">
+                          <span className="h-px flex-1 bg-slate-200" />
+                          <div className="relative grid size-28 place-items-center rounded-full bg-violet-50">
+                            <span className="absolute inset-2 rounded-full border border-violet-200" />
+                            <Sparkles className="text-violet-700" size={38} />
+                          </div>
+                          <span className="h-px flex-1 bg-slate-200" />
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-[.9fr_1.1fr]">
+                          <label className="block">
+                            <span className="mb-2 block text-xs font-bold uppercase tracking-[.17em] text-slate-400">Số người mỗi vòng</span>
+                            <select
+                              className="input h-16 text-lg font-semibold"
+                              value={selectedDrawCount}
+                              disabled={drawing || maxDrawCount === 0}
+                              onChange={(event) => setDrawCount(Number(event.target.value))}
+                            >
+                              {Array.from({ length: Math.max(1, maxDrawCount) }, (_, index) => index + 1).map((count) => (
+                                <option key={count} value={count}>
+                                  {count} người
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <div className="flex flex-col justify-end">
+                            <button className="btn btn-primary h-16 w-full text-lg" disabled={drawing || !selectedPrize || maxDrawCount === 0} onClick={() => void draw()}>
+                              {drawing ? <><LoaderCircle className="animate-spin" /> Đang quay...</> : <><Sparkles /> Quay {selectedDrawCount} người</>}
+                            </button>
+                          </div>
+                        </div>
+                        <button className="btn btn-ghost mt-3 h-12 w-full text-sm" disabled={drawing} onClick={() => void returnToIdle()}>
+                          <MonitorPlay size={17} /> Về màn hình chờ
+                        </button>
+                        <p className="mt-4 text-center text-xs text-slate-400">
+                          {currentPrize
+                            ? `Còn ${remainingPrizeSlots} suất cho ${currentPrize.name}. Tối đa mỗi vòng: ${maxDrawCount || 0}/10.`
+                            : "Chọn hạng mục để kích hoạt nút quay"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="panel p-6">
+                      <div className="flex items-center justify-between">
+                        <h2 className="font-bold">Kết quả gần nhất</h2>
+                        <button className="text-xs font-semibold text-violet-700" onClick={() => setTab("history")}>Xem tất cả</button>
+                      </div>
+                      <div className="mt-5 space-y-3">
+                        {winners.slice(0, 5).map((winner, index) => (
+                          <div key={winner.id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+                            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-sm font-bold text-violet-700 shadow-sm">{index + 1}</div>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold">{formatEmployeeName(winner)}</p>
+                              <p className="truncate text-xs text-slate-400">{winner.prize_name}</p>
+                            </div>
+                          </div>
+                        ))}
+                        {!winners.length && <Empty text="Chưa có kết quả trúng thưởng" />}
+                      </div>
+                      <button className="btn btn-danger mt-6 w-full text-sm" onClick={resetAll}><RefreshCcw size={16} /> Reset chương trình</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === "employees" && (
+                <div className="mx-auto max-w-7xl">
+                  <SectionTitle eyebrow="Data management" title="Danh sách nhân viên" subtitle={`${employees.length} nhân viên · ${eligible} người đủ điều kiện`}>
+                    <input ref={fileRef} className="hidden" type="file" accept=".xlsx,.xls,.csv" onChange={(event) => void handleFile(event.target.files?.[0])} />
+                    <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}><Upload size={17} /> Import Excel/CSV</button>
+                    <button className="btn btn-primary" onClick={() => setEmployeeDraft(emptyEmployee)}><Plus size={17} /> Thêm nhân viên</button>
+                  </SectionTitle>
+
+                  {(importRows.length > 0 || importErrors.length > 0) && (
+                    <div className="panel mb-5 border-violet-200 p-5">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Download className="text-violet-700" />
+                        <div>
+                          <p className="font-semibold">Xem trước dữ liệu import</p>
+                          <p className="text-xs text-slate-500">{importRows.length} dòng hợp lệ · {importErrors.length} dòng lỗi</p>
+                        </div>
+                        <button className="btn btn-primary ml-auto" disabled={!importRows.length} onClick={confirmImport}>Xác nhận import</button>
+                        <button className="btn btn-ghost" onClick={() => { setImportRows([]); setImportErrors([]); }}>Hủy</button>
+                      </div>
+                      {importErrors.length > 0 && <p className="mt-3 text-xs text-red-600">{importErrors.slice(0, 4).map((error) => `Dòng ${error.row}: ${error.message}`).join(" · ")}</p>}
+                    </div>
+                  )}
+
+                  <div className="panel overflow-hidden">
+                    <div className="flex flex-wrap gap-3 border-b border-slate-200 p-4">
+                      <div className="relative min-w-[240px] flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
+                        <input className="input pl-10" placeholder="Tìm mã, họ tên hoặc phòng ban..." value={search} onChange={(event) => setSearch(event.target.value)} />
+                      </div>
+                      <button className="btn btn-ghost"><ListFilter size={17} /> {filteredEmployees.length} kết quả</button>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[820px] text-left text-sm">
+                        <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-400">
+                          <tr><th className="px-5 py-4">Mã số NV</th><th className="px-5 py-4">Danh xưng</th><th className="px-5 py-4">Họ và tên</th><th className="px-5 py-4">Trạng thái</th><th className="px-5 py-4 text-right">Thao tác</th></tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {filteredEmployees.map((employee) => (
+                            <tr key={employee.id} className="hover:bg-violet-50/40">
+                              <td className="px-5 py-4 font-mono font-bold text-violet-700">{employee.employee_code}</td>
+                              <td className="px-5 py-4 text-slate-500">{employee.title}</td>
+                              <td className="px-5 py-4 font-semibold">{employee.full_name}</td>
+                              <td className="px-5 py-4"><Status employee={employee} /></td>
+                              <td className="px-5 py-4 text-right">
+                                <button aria-label="Sửa" className="p-2 text-slate-400 hover:text-violet-700" onClick={() => setEmployeeDraft({ id: employee.id, employee_code: employee.employee_code, title: employee.title, full_name: employee.full_name, is_active: employee.is_active })}><Pencil size={16} /></button>
+                                <button aria-label="Xóa" className="p-2 text-slate-400 hover:text-red-600" onClick={() => void deleteEmployee(employee)}><Trash2 size={16} /></button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {!filteredEmployees.length && <Empty text="Không tìm thấy nhân viên phù hợp" />}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === "prizes" && (
+                <div className="mx-auto max-w-5xl">
+                  <SectionTitle eyebrow="Prize setup" title="Hạng mục giải thưởng" subtitle="Thiết lập số lượng và thứ tự quay">
+                    <button className="btn btn-primary" onClick={() => setPrizeDraft({ ...emptyPrize, sort_order: prizes.length + 1 })}><Plus size={17} /> Thêm hạng mục</button>
+                  </SectionTitle>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {prizes.map((prize) => (
+                      <article key={prize.id} className="panel group relative overflow-hidden p-6">
+                        <div className="absolute -right-10 -top-10 size-32 rounded-full bg-violet-50 transition group-hover:scale-125" />
+                        <div className="relative flex items-start">
+                          <div className="grid size-12 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={22} /></div>
+                          <div className="ml-4">
+                            <p className="font-bold">{prize.name}</p>
+                            <p className="mt-1 text-xs text-slate-400">Thứ tự {prize.sort_order} · {prize.is_active ? "Đang hoạt động" : "Đã tắt"}</p>
+                          </div>
+                          <div className="ml-auto flex">
+                            <button className="p-2 text-slate-400 hover:text-violet-700" onClick={() => setPrizeDraft({ id: prize.id, name: prize.name, quantity: prize.quantity, sort_order: prize.sort_order, is_active: prize.is_active })}><Pencil size={16} /></button>
+                            <button className="p-2 text-slate-400 hover:text-red-600" onClick={() => void deletePrize(prize)}><Trash2 size={16} /></button>
+                          </div>
+                        </div>
+                        <div className="relative mt-7 flex items-end justify-between">
+                          <div><span className="text-3xl font-bold">{prize.awarded ?? 0}</span><span className="text-slate-400"> / {prize.quantity} đã trao</span></div>
+                          <span className="text-xs font-bold text-violet-700">{Math.round(((prize.awarded ?? 0) / prize.quantity) * 100)}%</span>
+                        </div>
+                        <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-cyan-400" style={{ width: `${Math.min(100, ((prize.awarded ?? 0) / prize.quantity) * 100)}%` }} /></div>
+                      </article>
+                    ))}
+                    {!prizes.length && <Empty text="Chưa có hạng mục giải thưởng" />}
+                  </div>
+                </div>
+              )}
+
+              {tab === "history" && (
+                <div className="mx-auto max-w-6xl">
+                  <SectionTitle eyebrow="Winner archive" title="Lịch sử trúng thưởng" subtitle={`${winners.length} kết quả đã được ghi nhận`}>
+                    <button className="btn btn-ghost" onClick={resetAll}><RefreshCcw size={17} /> Reset toàn bộ</button>
+                  </SectionTitle>
+                  <div className="panel overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[760px] text-left text-sm">
+                        <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-4">Thời gian</th><th className="px-5 py-4">Mã NV</th><th className="px-5 py-4">Người trúng</th><th className="px-5 py-4">Giải thưởng</th></tr></thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {winners.map((winner) => <tr key={winner.id}><td className="px-5 py-4 text-slate-400">{new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" }).format(new Date(winner.won_at))}</td><td className="px-5 py-4 font-mono font-bold text-violet-700">{winner.employee_code}</td><td className="px-5 py-4 font-semibold">{formatEmployeeName(winner)}</td><td className="px-5 py-4"><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">{winner.prize_name}</span></td></tr>)}
+                        </tbody>
+                      </table>
+                      {!winners.length && <Empty text="Chưa có người trúng thưởng" />}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+
+      <nav className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-2xl backdrop-blur lg:hidden">
+        {navigation.map(({ id, label, icon: Icon }) => <button key={id} className={`grid min-w-16 place-items-center gap-1 rounded-xl px-2 py-2 text-[10px] ${tab === id ? "bg-violet-700 text-white" : "text-slate-500"}`} onClick={() => setTab(id)}><Icon size={18} />{label.split(" ")[0]}</button>)}
+      </nav>
+
+      {employeeDraft && (
+        <Modal title={employeeDraft.id ? "Chỉnh sửa nhân viên" : "Thêm nhân viên"} onClose={() => setEmployeeDraft(null)}>
+          <Field label="Mã số nhân viên"><input className="input" value={employeeDraft.employee_code} onChange={(event) => setEmployeeDraft({ ...employeeDraft, employee_code: event.target.value })} /></Field>
+          <Field label="Danh xưng"><input className="input" placeholder="Anh / Chị / Ông / Bà…" value={employeeDraft.title} onChange={(event) => setEmployeeDraft({ ...employeeDraft, title: event.target.value })} /></Field>
+          <Field label="Họ và tên"><input className="input" value={employeeDraft.full_name} onChange={(event) => setEmployeeDraft({ ...employeeDraft, full_name: event.target.value })} /></Field>
+          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={employeeDraft.is_active} onChange={(event) => setEmployeeDraft({ ...employeeDraft, is_active: event.target.checked })} /> Đủ điều kiện tham gia</label>
+          <button className="btn btn-primary mt-6 w-full" onClick={saveEmployee}>Lưu nhân viên</button>
+        </Modal>
+      )}
+
+      {prizeDraft && (
+        <Modal title={prizeDraft.id ? "Chỉnh sửa hạng mục" : "Thêm hạng mục"} onClose={() => setPrizeDraft(null)}>
+          <Field label="Tên giải thưởng"><input className="input" value={prizeDraft.name} onChange={(event) => setPrizeDraft({ ...prizeDraft, name: event.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Số lượng"><input className="input" type="number" min={1} value={prizeDraft.quantity} onChange={(event) => setPrizeDraft({ ...prizeDraft, quantity: Number(event.target.value) })} /></Field>
+            <Field label="Thứ tự"><input className="input" type="number" value={prizeDraft.sort_order} onChange={(event) => setPrizeDraft({ ...prizeDraft, sort_order: Number(event.target.value) })} /></Field>
+          </div>
+          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={prizeDraft.is_active} onChange={(event) => setPrizeDraft({ ...prizeDraft, is_active: event.target.checked })} /> Hạng mục đang hoạt động</label>
+          <button className="btn btn-primary mt-6 w-full" onClick={savePrize}>Lưu hạng mục</button>
+        </Modal>
+      )}
+    </main>
+  );
+}
+
+function Metric({ icon: Icon, label, value, note }: { icon: typeof Users; label: string; value: string | number; note: string }) {
+  return <div className="panel flex items-center gap-4 p-5"><div className="grid size-12 place-items-center rounded-xl bg-violet-50 text-violet-700"><Icon size={22} /></div><div><p className="text-xs text-slate-400">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p><p className="text-[10px] text-slate-400">{note}</p></div></div>;
+}
+
+function SectionTitle({ eyebrow, title, subtitle, children }: { eyebrow: string; title: string; subtitle: string; children?: React.ReactNode }) {
+  return <div className="mb-6 flex flex-wrap items-end gap-4"><div><p className="text-xs font-bold uppercase tracking-[.22em] text-violet-700">{eyebrow}</p><h1 className="mt-2 text-3xl font-bold tracking-tight">{title}</h1><p className="mt-1 text-sm text-slate-500">{subtitle}</p></div><div className="ml-auto flex flex-wrap gap-2">{children}</div></div>;
+}
+
+function Status({ employee }: { employee: Employee }) {
+  if (employee.won_at) return <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Đã trúng</span>;
+  if (!employee.is_active) return <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">Tạm tắt</span>;
+  return <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Hợp lệ</span>;
+}
+
+function Empty({ text }: { text: string }) {
+  return <div className="grid min-h-32 place-items-center p-6 text-center text-sm text-slate-400">{text}</div>;
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <label className="mb-4 block"><span className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400">{label}</span>{children}</label>;
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div className="panel w-full max-w-lg p-6 shadow-2xl"><div className="mb-6 flex items-center"><h2 className="text-xl font-bold">{title}</h2><button className="ml-auto rounded-lg p-2 hover:bg-slate-100" onClick={onClose}><X size={18} /></button></div>{children}</div></div>;
+}

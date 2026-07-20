@@ -1,0 +1,224 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import type { DrawState, Employee, ImportEmployee, Prize, Winner } from "@/types";
+
+interface DemoDatabase {
+  employees: Employee[];
+  prizes: Prize[];
+  winners: Winner[];
+  state: Omit<DrawState, "winner">;
+}
+
+const databasePath = path.join(process.cwd(), "data", "demo-db.json");
+let mutationQueue = Promise.resolve();
+
+export function isDemoMode() {
+  return !(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+}
+
+async function readDatabase(): Promise<DemoDatabase> {
+  return JSON.parse(await readFile(databasePath, "utf8")) as DemoDatabase;
+}
+
+async function writeDatabase(database: DemoDatabase) {
+  const temporaryPath = `${databasePath}.tmp`;
+  await writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, "utf8");
+  await rename(temporaryPath, databasePath);
+}
+
+async function mutate<T>(operation: (database: DemoDatabase) => T | Promise<T>): Promise<T> {
+  const task = mutationQueue.then(async () => {
+    const database = await readDatabase();
+    const result = await operation(database);
+    await writeDatabase(database);
+    return result;
+  });
+  mutationQueue = task.then(() => undefined, () => undefined);
+  return task;
+}
+
+export async function demoEmployees() {
+  return (await readDatabase()).employees;
+}
+
+export async function demoUpsertEmployees(rows: ImportEmployee[]) {
+  return mutate((database) => rows.map((row) => {
+    const existing = database.employees.find(
+      (employee) => employee.employee_code.toLocaleLowerCase() === row.employee_code.toLocaleLowerCase(),
+    );
+    if (existing) {
+      Object.assign(existing, row);
+      return existing;
+    }
+    const employee: Employee = {
+      id: randomUUID(),
+      ...row,
+      is_active: row.is_active ?? true,
+      won_at: null,
+    };
+    database.employees.unshift(employee);
+    return employee;
+  }));
+}
+
+export async function demoUpdateEmployee(id: string, updates: ImportEmployee) {
+  return mutate((database) => {
+    const employee = database.employees.find((item) => item.id === id);
+    if (!employee) throw new Error("Không tìm thấy nhân viên");
+    const duplicate = database.employees.some(
+      (item) => item.id !== id && item.employee_code.toLocaleLowerCase() === updates.employee_code.toLocaleLowerCase(),
+    );
+    if (duplicate) throw new Error("Mã nhân viên đã tồn tại");
+    Object.assign(employee, updates);
+    return employee;
+  });
+}
+
+export async function demoDeleteEmployee(id: string) {
+  return mutate((database) => {
+    if (database.winners.some((winner) => winner.employee_id === id)) {
+      throw new Error("Không thể xóa nhân viên đã trúng thưởng");
+    }
+    database.employees = database.employees.filter((employee) => employee.id !== id);
+  });
+}
+
+export async function demoPrizes() {
+  const database = await readDatabase();
+  return database.prizes
+    .map((prize) => ({
+      ...prize,
+      awarded: database.winners.filter((winner) => winner.prize_id === prize.id).length,
+    }))
+    .sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export async function demoSavePrize(
+  input: Omit<Prize, "awarded" | "id"> & { id?: string },
+) {
+  return mutate((database) => {
+    if (input.id) {
+      const prize = database.prizes.find((item) => item.id === input.id);
+      if (!prize) throw new Error("Không tìm thấy giải thưởng");
+      Object.assign(prize, input);
+      return prize;
+    }
+    const prize = { ...input, id: randomUUID() };
+    database.prizes.push(prize);
+    return prize;
+  });
+}
+
+export async function demoDeletePrize(id: string) {
+  return mutate((database) => {
+    if (database.winners.some((winner) => winner.prize_id === id)) {
+      throw new Error("Không thể xóa giải đã có người trúng");
+    }
+    database.prizes = database.prizes.filter((prize) => prize.id !== id);
+  });
+}
+
+export async function demoWinners() {
+  return (await readDatabase()).winners;
+}
+
+export async function demoDraw(prizeId: string, requestedCount = 1) {
+  return mutate((database) => {
+    const prize = database.prizes.find((item) => item.id === prizeId && item.is_active);
+    if (!prize) throw new Error("Giải thưởng không tồn tại hoặc đã tắt");
+    const awarded = database.winners.filter((winner) => winner.prize_id === prizeId).length;
+    const remainingQuota = prize.quantity - awarded;
+    if (remainingQuota <= 0) {
+      throw new Error("Giải thưởng đã đủ số lượng");
+    }
+    const eligible = database.employees.filter((employee) => employee.is_active && !employee.won_at);
+    if (!eligible.length) throw new Error("Không còn nhân viên hợp lệ để quay");
+    const count = Math.min(Math.max(1, requestedCount), 10, remainingQuota, eligible.length);
+    const shuffled = [...eligible];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const target = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]];
+    }
+    const now = new Date().toISOString();
+    const winners = shuffled.slice(0, count).map<Winner>((employee) => {
+      employee.won_at = now;
+      return {
+        id: randomUUID(),
+        employee_id: employee.id,
+        prize_id: prize.id,
+        employee_code: employee.employee_code,
+        title: employee.title,
+        full_name: employee.full_name,
+        prize_name: prize.name,
+        won_at: now,
+      };
+    });
+    database.winners.unshift(...winners);
+    database.state = {
+      phase: "spinning",
+      prize_id: prize.id,
+      winner_id: winners[0].id,
+      winner_ids: winners.map((winner) => winner.id),
+      sequence: database.state.sequence + 1,
+    };
+    return winners;
+  });
+}
+
+export async function demoSetPhase(
+  phase: DrawState["phase"],
+  options?: { winnerId?: string; prizeId?: string | null },
+) {
+  return mutate((database) => {
+    if (options?.winnerId && database.state.winner_id !== options.winnerId) return;
+    database.state.phase = phase;
+    if (phase === "idle") {
+      database.state.winner_id = null;
+      database.state.winner_ids = [];
+      if (options && "prizeId" in options) {
+        database.state.prize_id = options.prizeId ?? null;
+      }
+      database.state.sequence += 1;
+    }
+  });
+}
+
+export async function demoState(): Promise<DrawState> {
+  const database = await readDatabase();
+  const winnerIds = database.state.winner_ids?.length
+    ? database.state.winner_ids
+    : database.state.winner_id ? [database.state.winner_id] : [];
+  const winners = winnerIds
+    .map((id) => database.winners.find((winner) => winner.id === id))
+    .filter((winner): winner is Winner => Boolean(winner));
+  const prize = database.state.prize_id
+    ? database.prizes.find((item) => item.id === database.state.prize_id)
+    : null;
+  return {
+    ...database.state,
+    prize_name: prize?.name ?? winners[0]?.prize_name ?? null,
+    winner_ids: winnerIds,
+    winner: winners[0] ?? null,
+    winners,
+  };
+}
+
+export async function demoReset() {
+  return mutate((database) => {
+    database.winners = [];
+    database.employees.forEach((employee) => { employee.won_at = null; });
+    database.state = {
+      phase: "idle",
+      prize_id: null,
+      winner_id: null,
+      winner_ids: [],
+      sequence: database.state.sequence + 1,
+    };
+  });
+}

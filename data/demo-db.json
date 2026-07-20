@@ -1,0 +1,115 @@
+{
+  "employees": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "employee_code": "MBHL-A102",
+      "title": "Anh",
+      "full_name": "Nguyễn Minh Anh",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "employee_code": "EVT9K21",
+      "title": "Anh",
+      "full_name": "Trần Hoàng Nam",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "employee_code": "MB-7X304",
+      "title": "Chị",
+      "full_name": "Lê Thu Hà",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "employee_code": "HL2026-P8",
+      "title": "Anh",
+      "full_name": "Phạm Gia Huy",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000005",
+      "employee_code": "MKT5B19",
+      "title": "Chị",
+      "full_name": "Vũ Ngọc Linh",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000006",
+      "employee_code": "FIN-A067",
+      "title": "Anh",
+      "full_name": "Đỗ Quang Minh",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000007",
+      "employee_code": "TECH8C2",
+      "title": "Chị",
+      "full_name": "Hoàng Khánh Vy",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000008",
+      "employee_code": "OPS-4D88",
+      "title": "Anh",
+      "full_name": "Bùi Đức Anh",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000009",
+      "employee_code": "SALE9H5",
+      "title": "Anh",
+      "full_name": "Đặng Thanh Tùng",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000010",
+      "employee_code": "HR-X120",
+      "title": "Chị",
+      "full_name": "Phan Bảo Ngọc",
+      "is_active": true,
+      "won_at": null
+    }
+  ],
+  "prizes": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "name": "Giải Đặc Biệt",
+      "quantity": 1,
+      "sort_order": 1,
+      "is_active": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "name": "Giải Nhất",
+      "quantity": 2,
+      "sort_order": 2,
+      "is_active": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "name": "Giải Nhì",
+      "quantity": 10,
+      "sort_order": 3,
+      "is_active": true
+    }
+  ],
+  "winners": [],
+  "state": {
+    "phase": "idle",
+    "prize_id": null,
+    "winner_id": null,
+    "winner_ids": [],
+    "sequence": 0
+  }
+}
