@@ -14,10 +14,13 @@ const wait = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 function failure(error: unknown, status = 400) {
-  return NextResponse.json(
-    { error: error instanceof Error ? error.message : "Có lỗi xảy ra" },
-    { status },
-  );
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error && "message" in error && typeof (error as { message: unknown }).message === "string"
+        ? (error as { message: string }).message
+        : "Có lỗi xảy ra";
+  return NextResponse.json({ error: message }, { status });
 }
 
 function mapWinnerRow(row: {
@@ -107,7 +110,37 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminSupabase();
     if (body.action === "reset") {
       const { error } = await supabase.rpc("reset_draw");
-      if (error) throw error;
+      if (error) {
+        // Fallback if RPC is outdated / FK order fails on older reset_draw
+        const { data: current, error: readError } = await supabase
+          .from("draw_state")
+          .select("sequence")
+          .eq("id", true)
+          .single();
+        if (readError) throw error;
+        const { error: stateError } = await supabase
+          .from("draw_state")
+          .update({
+            phase: "idle",
+            prize_id: null,
+            winner_id: null,
+            winner_ids: [],
+            sequence: (current?.sequence ?? 0) + 1,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", true);
+        if (stateError) throw stateError;
+        const { error: winnersError } = await supabase
+          .from("winners")
+          .delete()
+          .neq("id", "00000000-0000-0000-0000-000000000000");
+        if (winnersError) throw winnersError;
+        const { error: employeesError } = await supabase
+          .from("employees")
+          .update({ won_at: null })
+          .not("won_at", "is", null);
+        if (employeesError) throw employeesError;
+      }
       return NextResponse.json({ ok: true });
     }
 
@@ -138,8 +171,21 @@ export async function POST(request: NextRequest) {
         p_winner_id: body.winner_id,
       });
       if (error) throw error;
-      const row = Array.isArray(data) ? data[0] : data;
-      return NextResponse.json({ ok: true, ...row });
+      const row = (Array.isArray(data) ? data[0] : data) as {
+        out_winner_id?: string;
+        winner_id?: string;
+        out_prize_id?: string;
+        prize_id?: string;
+        remaining_awarded?: number;
+        remaining_slots?: number;
+      } | null;
+      return NextResponse.json({
+        ok: true,
+        winner_id: row?.out_winner_id ?? row?.winner_id ?? body.winner_id,
+        prize_id: row?.out_prize_id ?? row?.prize_id ?? null,
+        remaining_awarded: row?.remaining_awarded ?? null,
+        remaining_slots: row?.remaining_slots ?? null,
+      });
     }
 
     const { data, error } = await supabase.rpc("draw_winners", {

@@ -43,10 +43,10 @@ begin
     raise exception 'Giải thưởng không tồn tại hoặc đã tắt';
   end if;
 
-  select count(*) into awarded_count
+  select count(*)::integer into awarded_count
   from public.winners w
   where w.prize_id = selected_prize_id
-    and w.status = 'awarded';
+    and coalesce(w.status, 'awarded') = 'awarded';
 
   if awarded_count >= selected_prize.quantity then
     raise exception 'Giải thưởng đã đủ số lượng';
@@ -101,10 +101,13 @@ begin
 end;
 $$;
 
+-- Drop old signature if return columns changed in a prior attempt
+drop function if exists public.forfeit_winner(uuid);
+
 create or replace function public.forfeit_winner(p_winner_id uuid)
 returns table (
-  winner_id uuid,
-  prize_id uuid,
+  out_winner_id uuid,
+  out_prize_id uuid,
   remaining_awarded integer,
   remaining_slots integer
 )
@@ -115,9 +118,11 @@ as $$
 declare
   target public.winners%rowtype;
   selected_prize public.prizes%rowtype;
-  current_ids uuid[];
-  next_ids uuid[];
+  current_ids uuid[] := '{}'::uuid[];
+  next_ids uuid[] := '{}'::uuid[];
   awarded_count integer;
+  was_on_display boolean := false;
+  prize_quantity integer := 0;
 begin
   perform pg_advisory_xact_lock(hashtext('lucky-draw'));
 
@@ -130,7 +135,7 @@ begin
     raise exception 'Không tìm thấy người trúng thưởng';
   end if;
 
-  if target.status <> 'awarded' then
+  if coalesce(target.status, 'awarded') <> 'awarded' then
     raise exception 'Người này đã được đánh dấu không nhận giải';
   end if;
 
@@ -145,45 +150,77 @@ begin
   from public.prizes
   where id = target.prize_id;
 
-  select count(*) into awarded_count
+  prize_quantity := coalesce(selected_prize.quantity, 0);
+
+  select count(*)::integer into awarded_count
   from public.winners w
   where w.prize_id = target.prize_id
-    and w.status = 'awarded';
+    and coalesce(w.status, 'awarded') = 'awarded';
 
-  select ds.winner_ids into current_ids
+  select coalesce(ds.winner_ids, '{}'::uuid[])
+  into current_ids
   from public.draw_state ds
   where ds.id = true
   for update;
 
-  next_ids := array_remove(coalesce(current_ids, '{}'), p_winner_id);
+  was_on_display := p_winner_id = any (current_ids);
+  next_ids := array_remove(current_ids, p_winner_id);
 
-  if cardinality(next_ids) = 0 then
-    update public.draw_state
-    set phase = 'idle',
-        winner_id = null,
-        winner_ids = '{}',
-        sequence = sequence + 1,
-        updated_at = now()
-    where id = true
-      and (winner_id = p_winner_id or p_winner_id = any (coalesce(current_ids, '{}')));
-  elsif p_winner_id = any (coalesce(current_ids, '{}')) then
-    update public.draw_state
-    set phase = 'winner',
-        winner_id = next_ids[1],
-        winner_ids = next_ids,
-        sequence = sequence + 1,
-        updated_at = now()
-    where id = true;
+  if was_on_display then
+    if coalesce(cardinality(next_ids), 0) = 0 then
+      update public.draw_state ds
+      set phase = 'idle',
+          winner_id = null,
+          winner_ids = '{}'::uuid[],
+          sequence = ds.sequence + 1,
+          updated_at = now()
+      where ds.id = true;
+    else
+      update public.draw_state ds
+      set phase = 'winner',
+          winner_id = next_ids[1],
+          winner_ids = next_ids,
+          sequence = ds.sequence + 1,
+          updated_at = now()
+      where ds.id = true;
+    end if;
   end if;
 
-  return query select
-    p_winner_id,
-    target.prize_id,
-    awarded_count,
-    greatest(coalesce(selected_prize.quantity, 0) - awarded_count, 0);
+  out_winner_id := p_winner_id;
+  out_prize_id := target.prize_id;
+  remaining_awarded := awarded_count;
+  remaining_slots := greatest(prize_quantity - awarded_count, 0);
+  return next;
 end;
 $$;
 
 revoke all on function public.forfeit_winner(uuid) from public, anon, authenticated;
 grant execute on function public.forfeit_winner(uuid) to service_role;
 grant execute on function public.draw_winners(uuid, integer) to service_role;
+
+create or replace function public.reset_draw()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('lucky-draw'));
+
+  -- Clear FK references before deleting winners
+  update public.draw_state
+  set phase = 'idle',
+      prize_id = null,
+      winner_id = null,
+      winner_ids = '{}'::uuid[],
+      sequence = sequence + 1,
+      updated_at = now()
+  where id = true;
+
+  delete from public.winners;
+  update public.employees set won_at = null;
+end;
+$$;
+
+revoke all on function public.reset_draw() from public, anon, authenticated;
+grant execute on function public.reset_draw() to service_role;

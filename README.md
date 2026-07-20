@@ -31,7 +31,7 @@ SUPABASE_SERVICE_ROLE_KEY=...
 
 Trong Supabase SQL Editor:
 
-1. Chạy lần lượt `supabase/migrations/001_initial_schema.sql`, `002_batch_draw.sql`, và `003_forfeit_winner.sql`.
+1. Chạy lần lượt `supabase/migrations/001_initial_schema.sql`, `002_batch_draw.sql`, `003_forfeit_winner.sql`, và `004_fix_reset_draw.sql`.
 2. Tùy chọn chạy `supabase/seed.sql` để có dữ liệu demo.
 3. Vào Database → Replication và kiểm tra bảng `draw_state` đã bật Realtime.
 
