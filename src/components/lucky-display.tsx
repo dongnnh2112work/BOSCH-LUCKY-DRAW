@@ -115,20 +115,34 @@ export function LuckyDisplay() {
 
   return (
     <main className="relative h-dvh max-h-dvh overflow-hidden bg-[#070317] text-white [font-family:var(--font-be-vietnam)]">
-      <Image src="/brand/background.png" alt="" fill priority sizes="100vw" className="object-cover" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,transparent_8%,rgba(7,3,23,.48)_74%)]" />
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <Image
+          src="/brand/background.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,transparent_8%,rgba(7,3,23,.48)_74%)]" />
+        <div className="absolute inset-y-[-20%] left-1/2 w-[38%] -translate-x-1/2 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)] blur-2xl animate-[shimmer-sweep_9s_ease-in-out_infinite]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_100%,rgba(52,226,242,.08),transparent_45%)] animate-[soft-pulse_7s_ease-in-out_infinite]" />
+      </div>
 
-      {Array.from({ length: 14 }).map((_, index) => (
+      {Array.from({ length: 32 }).map((_, index) => (
         <i
           key={index}
-          className="pointer-events-none absolute z-[1] size-1 rounded-full animate-[float-particle_5s_ease-in-out_infinite]"
+          className="pointer-events-none absolute z-[1] rounded-full animate-[float-particle_5s_ease-in-out_infinite]"
           style={{
-            left: `${8 + (index * 19) % 84}%`,
-            top: `${14 + (index * 27) % 68}%`,
-            animationDelay: `${(index % 7) * -0.7}s`,
-            animationDuration: `${4 + (index % 5)}s`,
+            width: index % 4 === 0 ? 3 : 4,
+            height: index % 4 === 0 ? 3 : 4,
+            left: `${4 + (index * 17) % 92}%`,
+            top: `${8 + (index * 23) % 78}%`,
+            animationDelay: `${(index % 9) * -0.85}s`,
+            animationDuration: `${4.5 + (index % 6)}s`,
             background: HOLO_COLORS[index % HOLO_COLORS.length],
-            boxShadow: `0 0 8px ${HOLO_COLORS[index % HOLO_COLORS.length]}`,
+            boxShadow: `0 0 ${10 + (index % 4) * 4}px ${HOLO_COLORS[index % HOLO_COLORS.length]}`,
+            opacity: 0.55,
           }}
         />
       ))}

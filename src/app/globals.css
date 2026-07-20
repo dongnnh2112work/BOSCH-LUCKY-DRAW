@@ -173,6 +173,16 @@ button { cursor: pointer; }
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+@keyframes shimmer-sweep {
+  0% { transform: translateX(-60%) rotate(12deg); opacity: 0; }
+  20% { opacity: .55; }
+  55% { opacity: .35; }
+  100% { transform: translateX(60%) rotate(12deg); opacity: 0; }
+}
+@keyframes soft-pulse {
+  0%, 100% { opacity: .25; }
+  50% { opacity: .55; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
