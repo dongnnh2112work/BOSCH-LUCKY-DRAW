@@ -22,11 +22,20 @@ export function isDemoMode() {
   );
 }
 
+function assertDemoWritable() {
+  if (process.env.VERCEL) {
+    throw new Error(
+      "Vercel đang chạy Local Demo vì thiếu biến môi trường Supabase. Thêm NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY trong Vercel → Settings → Environment Variables rồi Redeploy.",
+    );
+  }
+}
+
 async function readDatabase(): Promise<DemoDatabase> {
   return JSON.parse(await readFile(databasePath, "utf8")) as DemoDatabase;
 }
 
 async function writeDatabase(database: DemoDatabase) {
+  assertDemoWritable();
   const temporaryPath = `${databasePath}.tmp`;
   await writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, "utf8");
   await rename(temporaryPath, databasePath);
