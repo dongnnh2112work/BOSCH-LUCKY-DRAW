@@ -1,4 +1,4 @@
--- Fix reset: clear draw_state references before deleting winners (FK-safe).
+-- Fix reset: DELETE must include a WHERE clause (Supabase safety rule).
 
 create or replace function public.reset_draw()
 returns void
@@ -18,8 +18,8 @@ begin
       updated_at = now()
   where id = true;
 
-  delete from public.winners;
-  update public.employees set won_at = null;
+  delete from public.winners where id is not null;
+  update public.employees set won_at = null where won_at is not null;
 end;
 $$;
 

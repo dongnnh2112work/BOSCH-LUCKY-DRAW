@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import {
   Award, ChevronRight, CircleGauge, Download, Gift, History, ListFilter,
   LoaderCircle, MonitorPlay, MonitorUp, Pencil, Plus, RefreshCcw, Search, Sparkles,
@@ -243,12 +244,21 @@ export function AdminDashboard() {
   ];
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_88%_-5%,#f3e8ff_0%,transparent_38%),radial-gradient(circle_at_-5%_110%,#e0f2ff_0%,transparent_40%),linear-gradient(135deg,#f8f6fd_0%,#f1ecfb_55%,#f9fbfd_100%)]">
-      <header className="h-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl flex items-center px-5 lg:px-8 sticky top-0 z-30">
-        <div className="brand-mark">MB</div>
-        <div className="ml-3">
-          <div className="font-bold tracking-tight">Lucky Draw Console</div>
-          <div className="text-[11px] font-semibold uppercase tracking-[.2em] holo-text">Tiến Bước Rực Rỡ · Vạn Dặm Thăng Hoa</div>
+    <main className="admin-dark min-h-screen text-[#edecf7] [font-family:var(--font-be-vietnam)]">
+      <header className="sticky top-0 z-30 flex h-20 items-center border-b border-white/10 bg-[#0a0618]/80 px-5 backdrop-blur-xl lg:px-8">
+        <Image
+          src="/brand/logo.png"
+          alt="MB"
+          width={786}
+          height={258}
+          priority
+          className="h-9 w-auto drop-shadow-[0_2px_16px_rgba(120,90,255,.45)]"
+        />
+        <div className="ml-3 border-l border-white/15 pl-3">
+          <div className="font-bold tracking-tight text-white">Lucky Draw Console</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[.2em] holo-text">
+            Tiến Bước Rực Rỡ · Vạn Dặm Thăng Hoa
+          </div>
         </div>
         <a href="/display" target="_blank" className="btn btn-ghost ml-auto text-sm">
           <MonitorUp size={17} /> <span className="hidden sm:inline">Mở Display</span>
@@ -256,25 +266,20 @@ export function AdminDashboard() {
       </header>
 
       <div className="flex min-h-[calc(100vh-5rem)]">
-        <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200 bg-white/70 p-4">
+        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-black/20 p-4 lg:block">
           <nav className="space-y-1">
             {navigation.map(({ id, label, icon: Icon }) => (
               <button key={id} onClick={() => setTab(id)}
-                className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
-                  tab === id ? "bg-violet-700 text-white shadow-lg shadow-violet-800/20" : "text-slate-600 hover:bg-slate-100"
+                className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+                  tab === id
+                    ? "bg-gradient-to-r from-violet-700 to-fuchsia-600 text-white shadow-lg shadow-violet-900/40"
+                    : "text-white/65 hover:bg-white/8 hover:text-white"
                 }`}>
                 <Icon size={18} /> {label}
                 {tab === id && <ChevronRight size={16} className="ml-auto" />}
               </button>
             ))}
           </nav>
-          <div className="mt-8 rounded-2xl bg-[linear-gradient(150deg,#1d0b6b,#3a0f8f_55%,#6b28d9)] p-4 text-white shadow-lg shadow-violet-900/20">
-            <p className="text-[10px] uppercase tracking-[.2em] text-cyan-300">System status</p>
-            <div className="mt-3 flex items-center gap-2 text-sm">
-              <span className={`size-2 rounded-full ${notice?.type === "error" ? "bg-red-400" : "bg-emerald-400 animate-pulse"}`} />
-              {notice?.type === "error" ? "Cần cấu hình" : "Sẵn sàng vận hành"}
-            </div>
-          </div>
         </aside>
 
         <section className="min-w-0 flex-1 p-4 pb-24 md:p-8">
@@ -285,28 +290,28 @@ export function AdminDashboard() {
           )}
 
           {loading ? (
-            <div className="h-72 grid place-items-center text-slate-400"><LoaderCircle className="animate-spin" size={34} /></div>
+            <div className="grid h-72 place-items-center text-white/40"><LoaderCircle className="animate-spin" size={34} /></div>
           ) : (
             <>
               {tab === "draw" && (
                 <div className="mx-auto max-w-6xl">
                   <div className="mb-7">
-                    <p className="text-xs font-bold uppercase tracking-[.22em] text-violet-700">Live operation</p>
-                    <h1 className="mt-2 text-3xl font-bold tracking-tight">Điều khiển quay số</h1>
-                    <p className="mt-2 text-sm text-slate-500">Kết quả được chốt an toàn trước khi animation chạy trên màn hình LED.</p>
+                    <p className="text-xs font-bold uppercase tracking-[.22em] text-cyan-300/90">Live operation</p>
+                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Điều khiển quay số</h1>
+                    <p className="mt-2 text-sm text-white/50">Kết quả được chốt an toàn trước khi animation chạy trên màn hình LED.</p>
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-3">
                     <Metric icon={Users} label="Còn trong vòng quay" value={eligible} note={`Tổng ${employees.length} nhân viên`} />
-                    <Metric icon={Award} label="Đã trao giải" value={winners.length} note="Trong chương trình" />
+                    <Metric icon={Award} label="Đã trao giải" value={winners.filter((w) => (w.status ?? "awarded") === "awarded").length} note="Trong chương trình" />
                     <Metric icon={CircleGauge} label="Tiến độ chương trình" value={`${prizes.reduce((n,p)=>n+(p.awarded??0),0)}/${prizes.reduce((n,p)=>n+p.quantity,0)}`} note="Tất cả hạng mục" />
                   </div>
 
                   <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_.75fr]">
                     <div className="panel relative overflow-hidden p-6 md:p-10">
-                      <div className="absolute right-0 top-0 h-40 w-40 rounded-bl-full bg-violet-50" />
+                      <div className="absolute right-0 top-0 h-40 w-40 rounded-bl-full bg-violet-500/10" />
                       <div className="relative">
-                        <label className="text-xs font-bold uppercase tracking-[.17em] text-slate-400">Hạng mục đang quay</label>
+                        <label className="text-xs font-bold uppercase tracking-[.17em] text-white/40">Hạng mục đang quay</label>
                         <select className="input mt-3 h-14 text-lg font-semibold" value={selectedPrize} onChange={(event) => setSelectedPrize(event.target.value)}>
                           <option value="">Chọn giải thưởng</option>
                           {prizes.filter((prize) => prize.is_active).map((prize) => (
@@ -315,17 +320,17 @@ export function AdminDashboard() {
                         </select>
 
                         <div className="my-9 flex items-center gap-4">
-                          <span className="h-px flex-1 bg-slate-200" />
-                          <div className="relative grid size-28 place-items-center rounded-full bg-violet-50">
-                            <span className="absolute inset-2 rounded-full border border-violet-200" />
-                            <Sparkles className="text-violet-700" size={38} />
+                          <span className="h-px flex-1 bg-white/10" />
+                          <div className="relative grid size-28 place-items-center rounded-full bg-violet-500/15">
+                            <span className="absolute inset-2 rounded-full border border-violet-300/20" />
+                            <Sparkles className="text-cyan-300" size={38} />
                           </div>
-                          <span className="h-px flex-1 bg-slate-200" />
+                          <span className="h-px flex-1 bg-white/10" />
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-[.9fr_1.1fr]">
                           <label className="block">
-                            <span className="mb-2 block text-xs font-bold uppercase tracking-[.17em] text-slate-400">Số người mỗi vòng</span>
+                            <span className="mb-2 block text-xs font-bold uppercase tracking-[.17em] text-white/40">Số người mỗi vòng</span>
                             <select
                               className="input h-16 text-lg font-semibold"
                               value={selectedDrawCount}
@@ -348,7 +353,7 @@ export function AdminDashboard() {
                         <button className="btn btn-ghost mt-3 h-12 w-full text-sm" disabled={drawing} onClick={() => void returnToIdle()}>
                           <MonitorPlay size={17} /> Về màn hình chờ
                         </button>
-                        <p className="mt-4 text-center text-xs text-slate-400">
+                        <p className="mt-4 text-center text-xs text-white/40">
                           {currentPrize
                             ? `Còn ${remainingPrizeSlots} suất cho ${currentPrize.name}. Tối đa mỗi vòng: ${maxDrawCount || 0}/10.`
                             : "Chọn hạng mục để kích hoạt nút quay"}
@@ -358,16 +363,16 @@ export function AdminDashboard() {
 
                     <div className="panel p-6">
                       <div className="flex items-center justify-between">
-                        <h2 className="font-bold">Kết quả gần nhất</h2>
-                        <button className="text-xs font-semibold text-violet-700" onClick={() => setTab("history")}>Xem tất cả</button>
+                        <h2 className="font-bold text-white">Kết quả gần nhất</h2>
+                        <button className="text-xs font-semibold text-cyan-300" onClick={() => setTab("history")}>Xem tất cả</button>
                       </div>
                       <div className="mt-5 space-y-3">
                         {winners.slice(0, 5).map((winner, index) => (
-                          <div key={winner.id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-                            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-sm font-bold text-violet-700 shadow-sm">{index + 1}</div>
+                          <div key={winner.id} className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[.04] p-3">
+                            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/20 text-sm font-bold text-cyan-300">{index + 1}</div>
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold">{formatEmployeeName(winner)}</p>
-                              <p className="truncate text-xs text-slate-400">
+                              <p className="truncate text-sm font-semibold text-white">{formatEmployeeName(winner)}</p>
+                              <p className="truncate text-xs text-white/40">
                                 {winner.prize_name}
                                 {(winner.status ?? "awarded") === "forfeited" ? " · Không nhận giải" : ""}
                               </p>
@@ -375,7 +380,7 @@ export function AdminDashboard() {
                             {(winner.status ?? "awarded") === "awarded" && (
                               <button
                                 type="button"
-                                className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                                className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/15"
                                 onClick={() => void forfeitWinner(winner)}
                               >
                                 Không nhận
@@ -400,43 +405,43 @@ export function AdminDashboard() {
                   </SectionTitle>
 
                   {(importRows.length > 0 || importErrors.length > 0) && (
-                    <div className="panel mb-5 border-violet-200 p-5">
+                    <div className="panel mb-5 border-violet-400/30 p-5">
                       <div className="flex flex-wrap items-center gap-3">
-                        <Download className="text-violet-700" />
+                        <Download className="text-cyan-300" />
                         <div>
-                          <p className="font-semibold">Xem trước dữ liệu import</p>
-                          <p className="text-xs text-slate-500">{importRows.length} dòng hợp lệ · {importErrors.length} dòng lỗi</p>
+                          <p className="font-semibold text-white">Xem trước dữ liệu import</p>
+                          <p className="text-xs text-white/45">{importRows.length} dòng hợp lệ · {importErrors.length} dòng lỗi</p>
                         </div>
                         <button className="btn btn-primary ml-auto" disabled={!importRows.length} onClick={confirmImport}>Xác nhận import</button>
                         <button className="btn btn-ghost" onClick={() => { setImportRows([]); setImportErrors([]); }}>Hủy</button>
                       </div>
-                      {importErrors.length > 0 && <p className="mt-3 text-xs text-red-600">{importErrors.slice(0, 4).map((error) => `Dòng ${error.row}: ${error.message}`).join(" · ")}</p>}
+                      {importErrors.length > 0 && <p className="mt-3 text-xs text-rose-300">{importErrors.slice(0, 4).map((error) => `Dòng ${error.row}: ${error.message}`).join(" · ")}</p>}
                     </div>
                   )}
 
                   <div className="panel overflow-hidden">
-                    <div className="flex flex-wrap gap-3 border-b border-slate-200 p-4">
+                    <div className="flex flex-wrap gap-3 border-b border-white/10 p-4">
                       <div className="relative min-w-[240px] flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/35" size={17} />
                         <input className="input pl-10" placeholder="Tìm mã, danh xưng hoặc họ tên..." value={search} onChange={(event) => setSearch(event.target.value)} />
                       </div>
                       <button className="btn btn-ghost"><ListFilter size={17} /> {filteredEmployees.length} kết quả</button>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[820px] text-left text-sm">
-                        <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-400">
+                        <thead className="bg-white/[.04] text-[11px] uppercase tracking-wider text-white/40">
                           <tr><th className="px-5 py-4">Mã số NV</th><th className="px-5 py-4">Danh xưng</th><th className="px-5 py-4">Họ và tên</th><th className="px-5 py-4">Trạng thái</th><th className="px-5 py-4 text-right">Thao tác</th></tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-white/8">
                           {filteredEmployees.map((employee) => (
-                            <tr key={employee.id} className="hover:bg-violet-50/40">
-                              <td className="px-5 py-4 font-mono font-bold text-violet-700">{employee.employee_code}</td>
-                              <td className="px-5 py-4 text-slate-500">{employee.title}</td>
-                              <td className="px-5 py-4 font-semibold">{employee.full_name}</td>
+                            <tr key={employee.id} className="hover:bg-white/[.04]">
+                              <td className="px-5 py-4 font-mono font-bold text-cyan-300">{employee.employee_code}</td>
+                              <td className="px-5 py-4 text-white/55">{employee.title}</td>
+                              <td className="px-5 py-4 font-semibold text-white">{employee.full_name}</td>
                               <td className="px-5 py-4"><Status employee={employee} /></td>
                               <td className="px-5 py-4 text-right">
-                                <button aria-label="Sửa" className="p-2 text-slate-400 hover:text-violet-700" onClick={() => setEmployeeDraft({ id: employee.id, employee_code: employee.employee_code, title: employee.title, full_name: employee.full_name, is_active: employee.is_active })}><Pencil size={16} /></button>
-                                <button aria-label="Xóa" className="p-2 text-slate-400 hover:text-red-600" onClick={() => void deleteEmployee(employee)}><Trash2 size={16} /></button>
+                                <button aria-label="Sửa" className="p-2 text-white/40 hover:text-cyan-300" onClick={() => setEmployeeDraft({ id: employee.id, employee_code: employee.employee_code, title: employee.title, full_name: employee.full_name, is_active: employee.is_active })}><Pencil size={16} /></button>
+                                <button aria-label="Xóa" className="p-2 text-white/40 hover:text-rose-300" onClick={() => void deleteEmployee(employee)}><Trash2 size={16} /></button>
                               </td>
                             </tr>
                           ))}
@@ -456,23 +461,23 @@ export function AdminDashboard() {
                   <div className="grid gap-4 md:grid-cols-2">
                     {prizes.map((prize) => (
                       <article key={prize.id} className="panel group relative overflow-hidden p-6">
-                        <div className="absolute -right-10 -top-10 size-32 rounded-full bg-violet-50 transition group-hover:scale-125" />
+                        <div className="absolute -right-10 -top-10 size-32 rounded-full bg-violet-500/10 transition group-hover:scale-125" />
                         <div className="relative flex items-start">
-                          <div className="grid size-12 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={22} /></div>
+                          <div className="grid size-12 place-items-center rounded-xl bg-violet-600 text-white"><Gift size={22} /></div>
                           <div className="ml-4">
-                            <p className="font-bold">{prize.name}</p>
-                            <p className="mt-1 text-xs text-slate-400">Thứ tự {prize.sort_order} · {prize.is_active ? "Đang hoạt động" : "Đã tắt"}</p>
+                            <p className="font-bold text-white">{prize.name}</p>
+                            <p className="mt-1 text-xs text-white/40">Thứ tự {prize.sort_order} · {prize.is_active ? "Đang hoạt động" : "Đã tắt"}</p>
                           </div>
                           <div className="ml-auto flex">
-                            <button className="p-2 text-slate-400 hover:text-violet-700" onClick={() => setPrizeDraft({ id: prize.id, name: prize.name, quantity: prize.quantity, sort_order: prize.sort_order, is_active: prize.is_active })}><Pencil size={16} /></button>
-                            <button className="p-2 text-slate-400 hover:text-red-600" onClick={() => void deletePrize(prize)}><Trash2 size={16} /></button>
+                            <button className="p-2 text-white/40 hover:text-cyan-300" onClick={() => setPrizeDraft({ id: prize.id, name: prize.name, quantity: prize.quantity, sort_order: prize.sort_order, is_active: prize.is_active })}><Pencil size={16} /></button>
+                            <button className="p-2 text-white/40 hover:text-rose-300" onClick={() => void deletePrize(prize)}><Trash2 size={16} /></button>
                           </div>
                         </div>
                         <div className="relative mt-7 flex items-end justify-between">
-                          <div><span className="text-3xl font-bold">{prize.awarded ?? 0}</span><span className="text-slate-400"> / {prize.quantity} đã trao</span></div>
-                          <span className="text-xs font-bold text-violet-700">{Math.round(((prize.awarded ?? 0) / prize.quantity) * 100)}%</span>
+                          <div><span className="text-3xl font-bold text-white">{prize.awarded ?? 0}</span><span className="text-white/40"> / {prize.quantity} đã trao</span></div>
+                          <span className="text-xs font-bold text-cyan-300">{Math.round(((prize.awarded ?? 0) / prize.quantity) * 100)}%</span>
                         </div>
-                        <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-cyan-400" style={{ width: `${Math.min(100, ((prize.awarded ?? 0) / prize.quantity) * 100)}%` }} /></div>
+                        <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-cyan-400" style={{ width: `${Math.min(100, ((prize.awarded ?? 0) / prize.quantity) * 100)}%` }} /></div>
                       </article>
                     ))}
                     {!prizes.length && <Empty text="Chưa có hạng mục giải thưởng" />}
@@ -488,7 +493,7 @@ export function AdminDashboard() {
                   <div className="panel overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[860px] text-left text-sm">
-                        <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-400">
+                        <thead className="bg-white/[.04] text-[11px] uppercase tracking-wider text-white/40">
                           <tr>
                             <th className="px-5 py-4">Thời gian</th>
                             <th className="px-5 py-4">Mã NV</th>
@@ -498,29 +503,29 @@ export function AdminDashboard() {
                             <th className="px-5 py-4 text-right">Thao tác</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-white/8">
                           {winners.map((winner) => {
                             const forfeited = (winner.status ?? "awarded") === "forfeited";
                             return (
-                              <tr key={winner.id} className={forfeited ? "bg-slate-50/80" : undefined}>
-                                <td className="px-5 py-4 text-slate-400">
+                              <tr key={winner.id} className={forfeited ? "bg-white/[.02]" : undefined}>
+                                <td className="px-5 py-4 text-white/40">
                                   {new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" }).format(new Date(winner.won_at))}
                                 </td>
-                                <td className="px-5 py-4 font-mono font-bold text-violet-700">{winner.employee_code}</td>
-                                <td className="px-5 py-4 font-semibold">{formatEmployeeName(winner)}</td>
+                                <td className="px-5 py-4 font-mono font-bold text-cyan-300">{winner.employee_code}</td>
+                                <td className="px-5 py-4 font-semibold text-white">{formatEmployeeName(winner)}</td>
                                 <td className="px-5 py-4">
-                                  <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">{winner.prize_name}</span>
+                                  <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300">{winner.prize_name}</span>
                                 </td>
                                 <td className="px-5 py-4">
                                   {forfeited
-                                    ? <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">Không nhận giải</span>
-                                    : <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Đã trao</span>}
+                                    ? <span className="rounded-full bg-rose-400/15 px-3 py-1 text-xs font-semibold text-rose-300">Không nhận giải</span>
+                                    : <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">Đã trao</span>}
                                 </td>
                                 <td className="px-5 py-4 text-right">
                                   {!forfeited && (
                                     <button
                                       type="button"
-                                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/15"
                                       onClick={() => void forfeitWinner(winner)}
                                     >
                                       <UserX size={14} /> Không nhận giải
@@ -542,8 +547,8 @@ export function AdminDashboard() {
         </section>
       </div>
 
-      <nav className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-2xl backdrop-blur lg:hidden">
-        {navigation.map(({ id, label, icon: Icon }) => <button key={id} className={`grid min-w-16 place-items-center gap-1 rounded-xl px-2 py-2 text-[10px] ${tab === id ? "bg-violet-700 text-white" : "text-slate-500"}`} onClick={() => setTab(id)}><Icon size={18} />{label.split(" ")[0]}</button>)}
+      <nav className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-2xl border border-white/10 bg-[#0a0618]/95 p-2 shadow-2xl backdrop-blur lg:hidden">
+        {navigation.map(({ id, label, icon: Icon }) => <button key={id} className={`grid min-w-16 place-items-center gap-1 rounded-xl px-2 py-2 text-[10px] ${tab === id ? "bg-violet-700 text-white" : "text-white/45"}`} onClick={() => setTab(id)}><Icon size={18} />{label.split(" ")[0]}</button>)}
       </nav>
 
       {employeeDraft && (
@@ -551,7 +556,7 @@ export function AdminDashboard() {
           <Field label="Mã số nhân viên"><input className="input" value={employeeDraft.employee_code} onChange={(event) => setEmployeeDraft({ ...employeeDraft, employee_code: event.target.value })} /></Field>
           <Field label="Danh xưng"><input className="input" placeholder="Anh / Chị / Ông / Bà…" value={employeeDraft.title} onChange={(event) => setEmployeeDraft({ ...employeeDraft, title: event.target.value })} /></Field>
           <Field label="Họ và tên"><input className="input" value={employeeDraft.full_name} onChange={(event) => setEmployeeDraft({ ...employeeDraft, full_name: event.target.value })} /></Field>
-          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={employeeDraft.is_active} onChange={(event) => setEmployeeDraft({ ...employeeDraft, is_active: event.target.checked })} /> Đủ điều kiện tham gia</label>
+          <label className="flex items-center gap-3 text-sm text-white/80"><input type="checkbox" checked={employeeDraft.is_active} onChange={(event) => setEmployeeDraft({ ...employeeDraft, is_active: event.target.checked })} /> Đủ điều kiện tham gia</label>
           <button className="btn btn-primary mt-6 w-full" onClick={saveEmployee}>Lưu nhân viên</button>
         </Modal>
       )}
@@ -563,7 +568,7 @@ export function AdminDashboard() {
             <Field label="Số lượng"><input className="input" type="number" min={1} value={prizeDraft.quantity} onChange={(event) => setPrizeDraft({ ...prizeDraft, quantity: Number(event.target.value) })} /></Field>
             <Field label="Thứ tự"><input className="input" type="number" value={prizeDraft.sort_order} onChange={(event) => setPrizeDraft({ ...prizeDraft, sort_order: Number(event.target.value) })} /></Field>
           </div>
-          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={prizeDraft.is_active} onChange={(event) => setPrizeDraft({ ...prizeDraft, is_active: event.target.checked })} /> Hạng mục đang hoạt động</label>
+          <label className="flex items-center gap-3 text-sm text-white/80"><input type="checkbox" checked={prizeDraft.is_active} onChange={(event) => setPrizeDraft({ ...prizeDraft, is_active: event.target.checked })} /> Hạng mục đang hoạt động</label>
           <button className="btn btn-primary mt-6 w-full" onClick={savePrize}>Lưu hạng mục</button>
         </Modal>
       )}
@@ -572,27 +577,37 @@ export function AdminDashboard() {
 }
 
 function Metric({ icon: Icon, label, value, note }: { icon: typeof Users; label: string; value: string | number; note: string }) {
-  return <div className="panel flex items-center gap-4 p-5"><div className="grid size-12 place-items-center rounded-xl bg-violet-50 text-violet-700"><Icon size={22} /></div><div><p className="text-xs text-slate-400">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p><p className="text-[10px] text-slate-400">{note}</p></div></div>;
+  return <div className="panel flex items-center gap-4 p-5"><div className="grid size-12 place-items-center rounded-xl bg-violet-500/20 text-cyan-300"><Icon size={22} /></div><div><p className="text-xs text-white/40">{label}</p><p className="mt-1 text-2xl font-bold text-white">{value}</p><p className="text-[10px] text-white/35">{note}</p></div></div>;
 }
 
 function SectionTitle({ eyebrow, title, subtitle, children }: { eyebrow: string; title: string; subtitle: string; children?: React.ReactNode }) {
-  return <div className="mb-6 flex flex-wrap items-end gap-4"><div><p className="text-xs font-bold uppercase tracking-[.22em] text-violet-700">{eyebrow}</p><h1 className="mt-2 text-3xl font-bold tracking-tight">{title}</h1><p className="mt-1 text-sm text-slate-500">{subtitle}</p></div><div className="ml-auto flex flex-wrap gap-2">{children}</div></div>;
+  return <div className="mb-6 flex flex-wrap items-end gap-4"><div><p className="text-xs font-bold uppercase tracking-[.22em] text-cyan-300/90">{eyebrow}</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-white">{title}</h1><p className="mt-1 text-sm text-white/50">{subtitle}</p></div><div className="ml-auto flex flex-wrap gap-2">{children}</div></div>;
 }
 
 function Status({ employee }: { employee: Employee }) {
-  if (employee.won_at) return <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Đã trúng</span>;
-  if (!employee.is_active) return <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">Tạm tắt</span>;
-  return <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Hợp lệ</span>;
+  if (employee.won_at) return <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300">Đã trúng</span>;
+  if (!employee.is_active) return <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/45">Tạm tắt</span>;
+  return <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">Hợp lệ</span>;
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="grid min-h-32 place-items-center p-6 text-center text-sm text-slate-400">{text}</div>;
+  return <div className="grid min-h-32 place-items-center p-6 text-center text-sm text-white/35">{text}</div>;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="mb-4 block"><span className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400">{label}</span>{children}</label>;
+  return <label className="mb-4 block"><span className="mb-2 block text-xs font-bold uppercase tracking-wider text-white/40">{label}</span>{children}</label>;
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div className="panel w-full max-w-lg p-6 shadow-2xl"><div className="mb-6 flex items-center"><h2 className="text-xl font-bold">{title}</h2><button className="ml-auto rounded-lg p-2 hover:bg-slate-100" onClick={onClose}><X size={18} /></button></div>{children}</div></div>;
+  return (
+    <div className="admin-dark fixed inset-0 z-[60] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="panel w-full max-w-lg p-6 shadow-2xl">
+        <div className="mb-6 flex items-center">
+          <h2 className="text-xl font-bold text-white">{title}</h2>
+          <button className="ml-auto rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white" onClick={onClose}><X size={18} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
 }

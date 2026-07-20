@@ -109,38 +109,39 @@ export async function POST(request: NextRequest) {
 
     const supabase = createAdminSupabase();
     if (body.action === "reset") {
-      const { error } = await supabase.rpc("reset_draw");
-      if (error) {
-        // Fallback if RPC is outdated / FK order fails on older reset_draw
-        const { data: current, error: readError } = await supabase
-          .from("draw_state")
-          .select("sequence")
-          .eq("id", true)
-          .single();
-        if (readError) throw error;
-        const { error: stateError } = await supabase
-          .from("draw_state")
-          .update({
-            phase: "idle",
-            prize_id: null,
-            winner_id: null,
-            winner_ids: [],
-            sequence: (current?.sequence ?? 0) + 1,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", true);
-        if (stateError) throw stateError;
-        const { error: winnersError } = await supabase
-          .from("winners")
-          .delete()
-          .neq("id", "00000000-0000-0000-0000-000000000000");
-        if (winnersError) throw winnersError;
-        const { error: employeesError } = await supabase
-          .from("employees")
-          .update({ won_at: null })
-          .not("won_at", "is", null);
-        if (employeesError) throw employeesError;
-      }
+      // Prefer explicit steps with WHERE clauses — Supabase rejects DELETE/UPDATE without WHERE.
+      const { data: current, error: readError } = await supabase
+        .from("draw_state")
+        .select("sequence")
+        .eq("id", true)
+        .single();
+      if (readError) throw readError;
+
+      const { error: stateError } = await supabase
+        .from("draw_state")
+        .update({
+          phase: "idle",
+          prize_id: null,
+          winner_id: null,
+          winner_ids: [],
+          sequence: (current?.sequence ?? 0) + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", true);
+      if (stateError) throw stateError;
+
+      const { error: winnersError } = await supabase
+        .from("winners")
+        .delete()
+        .not("id", "is", null);
+      if (winnersError) throw winnersError;
+
+      const { error: employeesError } = await supabase
+        .from("employees")
+        .update({ won_at: null })
+        .not("won_at", "is", null);
+      if (employeesError) throw employeesError;
+
       return NextResponse.json({ ok: true });
     }
 
