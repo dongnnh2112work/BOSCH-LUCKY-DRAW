@@ -27,7 +27,6 @@ function randomCode(length = 6) {
 export function LuckyDisplay() {
   const [state, setState] = useState<DrawState>(idleState);
   const [rollingCodes, setRollingCodes] = useState(["000000"]);
-  const [connected, setConnected] = useState(false);
   const [error, setError] = useState("");
   const firedSequence = useRef<number | null>(null);
   const activeWinners = state.winners?.length
@@ -50,18 +49,16 @@ export function LuckyDisplay() {
     const initialLoad = window.setTimeout(() => void loadState(), 0);
     const supabase = createBrowserSupabase();
     if (!supabase) {
-      const demoConnection = window.setTimeout(() => setConnected(true), 0);
       const polling = window.setInterval(() => void loadState(), 350);
       return () => {
         window.clearTimeout(initialLoad);
-        window.clearTimeout(demoConnection);
         window.clearInterval(polling);
       };
     }
     const channel = supabase
       .channel("draw-state-display")
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "draw_state" }, () => void loadState())
-      .subscribe((status) => setConnected(status === "SUBSCRIBED"));
+      .subscribe();
     return () => {
       window.clearTimeout(initialLoad);
       void supabase.removeChannel(channel);
@@ -153,11 +150,7 @@ export function LuckyDisplay() {
           <p className="text-[clamp(8px,.68vw,12px)] font-bold uppercase tracking-[.26em] text-white/85">Tiến Bước Rực Rỡ</p>
           <p className="mt-[1px] text-[clamp(9px,.78vw,14px)] font-medium text-white/55">Vạn Dặm Thăng Hoa</p>
         </div>
-        <div className="ml-auto flex items-center gap-2.5">
-          <div className="flex items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-[clamp(8px,.62vw,11px)] font-semibold uppercase tracking-widest text-white/60 backdrop-blur">
-            <span className={`size-1.5 rounded-full ${connected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
-            {connected ? "Live" : "Connecting"}
-          </div>
+        <div className="ml-auto">
           <button aria-label="Toàn màn hình" onClick={() => void fullscreen()} className="grid size-8 place-items-center rounded-full border border-white/12 bg-white/5 text-white/60 backdrop-blur hover:text-white">
             <Expand size={15} />
           </button>

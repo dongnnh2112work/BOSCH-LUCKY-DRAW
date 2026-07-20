@@ -307,7 +307,7 @@ export function AdminDashboard() {
                     <Metric icon={CircleGauge} label="Tiến độ chương trình" value={`${prizes.reduce((n,p)=>n+(p.awarded??0),0)}/${prizes.reduce((n,p)=>n+p.quantity,0)}`} note="Tất cả hạng mục" />
                   </div>
 
-                  <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_.75fr]">
+                  <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_.75fr] xl:items-stretch">
                     <div className="panel relative overflow-hidden p-6 md:p-10">
                       <div className="absolute right-0 top-0 h-40 w-40 rounded-bl-full bg-violet-500/10" />
                       <div className="relative">
@@ -361,13 +361,15 @@ export function AdminDashboard() {
                       </div>
                     </div>
 
-                    <div className="panel p-6">
-                      <div className="flex items-center justify-between">
+                    <div className="panel flex h-full min-h-[420px] max-h-[min(760px,calc(100vh-10rem))] flex-col p-6">
+                      <div className="flex shrink-0 items-center justify-between">
                         <h2 className="font-bold text-white">Kết quả gần nhất</h2>
-                        <button className="text-xs font-semibold text-cyan-300" onClick={() => setTab("history")}>Xem tất cả</button>
+                        <button className="text-xs font-semibold text-cyan-300" onClick={() => setTab("history")}>
+                          Xem tất cả · {winners.length}
+                        </button>
                       </div>
-                      <div className="mt-5 space-y-3">
-                        {winners.slice(0, 5).map((winner, index) => (
+                      <div className="mt-5 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,.25)_transparent]">
+                        {winners.map((winner, index) => (
                           <div key={winner.id} className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[.04] p-3">
                             <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/20 text-sm font-bold text-cyan-300">{index + 1}</div>
                             <div className="min-w-0 flex-1">
@@ -390,7 +392,7 @@ export function AdminDashboard() {
                         ))}
                         {!winners.length && <Empty text="Chưa có kết quả trúng thưởng" />}
                       </div>
-                      <button className="btn btn-danger mt-6 w-full text-sm" onClick={resetAll}><RefreshCcw size={16} /> Reset chương trình</button>
+                      <button className="btn btn-danger mt-6 w-full shrink-0 text-sm" onClick={resetAll}><RefreshCcw size={16} /> Reset chương trình</button>
                     </div>
                   </div>
                 </div>
