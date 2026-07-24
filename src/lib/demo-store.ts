@@ -57,25 +57,54 @@ export async function demoEmployees() {
 }
 
 export async function demoUpsertEmployees(rows: ImportEmployee[]) {
-  return mutate((database) => rows.map((row) => {
-    const existing = database.employees.find(
-      (employee) => employee.employee_code.toLocaleLowerCase() === row.employee_code.toLocaleLowerCase(),
+  return mutate((database) => rows.map((row) => upsertEmployeeRow(database, row)));
+}
+
+/** Upsert file rows, then remove employees not in the file (except those kept for winner history). */
+export async function demoReplaceEmployees(rows: ImportEmployee[]) {
+  return mutate((database) => {
+    const upserted = rows.map((row) => upsertEmployeeRow(database, row));
+    const codes = new Set(rows.map((row) => row.employee_code.toLocaleLowerCase("vi")));
+    const winnerEmployeeIds = new Set(database.winners.map((winner) => winner.employee_id));
+    const removed = database.employees.filter(
+      (employee) =>
+        !codes.has(employee.employee_code.toLocaleLowerCase("vi")) &&
+        !winnerEmployeeIds.has(employee.id),
+    ).length;
+    database.employees = database.employees.filter(
+      (employee) =>
+        codes.has(employee.employee_code.toLocaleLowerCase("vi")) ||
+        winnerEmployeeIds.has(employee.id),
     );
-    if (existing) {
-      Object.assign(existing, row);
-      return existing;
-    }
-    const employee: Employee = {
-      id: randomUUID(),
-      ...row,
+    return { employees: upserted, removed };
+  });
+}
+
+function upsertEmployeeRow(database: DemoDatabase, row: ImportEmployee): Employee {
+  const existing = database.employees.find(
+    (employee) => employee.employee_code.toLocaleLowerCase("vi") === row.employee_code.toLocaleLowerCase("vi"),
+  );
+  if (existing) {
+    Object.assign(existing, {
       title: row.title ?? "",
+      full_name: row.full_name,
       department: row.department ?? "",
       is_active: row.is_active ?? true,
-      won_at: null,
-    };
-    database.employees.unshift(employee);
-    return employee;
-  }));
+      employee_code: row.employee_code,
+    });
+    return existing;
+  }
+  const employee: Employee = {
+    id: randomUUID(),
+    employee_code: row.employee_code,
+    title: row.title ?? "",
+    full_name: row.full_name,
+    department: row.department ?? "",
+    is_active: row.is_active ?? true,
+    won_at: null,
+  };
+  database.employees.unshift(employee);
+  return employee;
 }
 
 export async function demoUpdateEmployee(id: string, updates: ImportEmployee) {

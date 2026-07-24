@@ -53,6 +53,10 @@ File import hỗ trợ `.xlsx`, `.xls`, `.csv` với các cột:
 
 Các tên cột tiếng Anh `employee_code`, `title`, `full_name`, `department` cũng được hỗ trợ. Cột **danh xưng** và **phòng ban** là tùy chọn — nếu trống thì không hiện trên màn hình. Khi quay, màn hình quay **mã số nhân viên** và hiện **Họ tên** (kèm danh xưng/phòng ban nếu có).
 
+Khi import, Admin cho chọn:
+- **Gộp với dữ liệu hiện có**: cập nhật mã trùng, giữ nhân viên cũ không có trong file.
+- **Chỉ dùng file mới**: xóa nhân viên không có trong file (người đã trúng thưởng vẫn được giữ để bảo toàn lịch sử).
+
 ## 4. Nhận diện thương hiệu
 
 Màu được khai báo trong `src/app/globals.css` (`--navy`, `--blue`, `--electric`, `--red`, `--gold`). Component `.brand-mark` hiện là logo chữ thay thế; có thể đổi thành ảnh logo chính thức trong `src/app/layout.tsx`, Admin và Display.

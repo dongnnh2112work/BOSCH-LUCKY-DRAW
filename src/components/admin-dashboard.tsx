@@ -42,6 +42,8 @@ export function AdminDashboard() {
   const [prizeDraft, setPrizeDraft] = useState<PrizeDraft | null>(null);
   const [importRows, setImportRows] = useState<ImportEmployee[]>([]);
   const [importErrors, setImportErrors] = useState<{ row: number; message: string }[]>([]);
+  const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
+  const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const loadData = useCallback(async () => {
@@ -83,6 +85,19 @@ export function AdminDashboard() {
         .some((value) => value.toLocaleLowerCase("vi").includes(term)),
     );
   }, [employees, search]);
+
+  const importImpact = useMemo(() => {
+    if (!importRows.length) return { willRemove: 0, keptForHistory: 0 };
+    const codes = new Set(importRows.map((row) => row.employee_code.toLocaleLowerCase("vi")));
+    const winnerIds = new Set(winners.map((winner) => winner.employee_id));
+    const outsideFile = employees.filter(
+      (employee) => !codes.has(employee.employee_code.toLocaleLowerCase("vi")),
+    );
+    return {
+      willRemove: outsideFile.filter((employee) => !winnerIds.has(employee.id)).length,
+      keptForHistory: outsideFile.filter((employee) => winnerIds.has(employee.id)).length,
+    };
+  }, [importRows, employees, winners]);
 
   function flash(type: "ok" | "error", text: string) {
     setNotice({ type, text });
@@ -143,18 +158,45 @@ export function AdminDashboard() {
     const parsed = await parseEmployeeFile(file);
     setImportRows(parsed.valid);
     setImportErrors(parsed.errors);
+    setImportMode("merge");
   }
 
   async function confirmImport() {
+    if (!importRows.length) return;
+    if (importMode === "replace") {
+      const parts = [
+        `Chỉ dùng file mới: sẽ cập nhật/thêm ${importRows.length} nhân viên.`,
+        importImpact.willRemove > 0
+          ? `Xóa ${importImpact.willRemove} nhân viên cũ không có trong file.`
+          : "Không có nhân viên cũ nào bị xóa.",
+        importImpact.keptForHistory > 0
+          ? `Giữ ${importImpact.keptForHistory} người đã trúng thưởng (lịch sử) dù không có trong file.`
+          : "",
+      ].filter(Boolean);
+      if (!window.confirm(parts.join("\n\n"))) return;
+    }
+    setImporting(true);
     try {
-      await request("/api/employees", { method: "POST", body: JSON.stringify(importRows) });
-      flash("ok", `Đã nhập ${importRows.length} nhân viên`);
+      const result = await request<{ removed?: number }>("/api/employees", {
+        method: "POST",
+        body: JSON.stringify({ mode: importMode, employees: importRows }),
+      });
+      const removed = result.removed ?? 0;
+      flash(
+        "ok",
+        importMode === "replace"
+          ? `Đã thay bằng file mới · ${importRows.length} nhân viên${removed ? ` · đã xóa ${removed} cũ` : ""}`
+          : `Đã gộp ${importRows.length} nhân viên (giữ dữ liệu cũ không trùng)`,
+      );
       setImportRows([]);
       setImportErrors([]);
+      setImportMode("merge");
       if (fileRef.current) fileRef.current.value = "";
       await loadData();
     } catch (error) {
       flash("error", error instanceof Error ? error.message : "Import thất bại");
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -410,14 +452,62 @@ export function AdminDashboard() {
                   </p>
                   {(importRows.length > 0 || importErrors.length > 0) && (
                     <div className="panel mb-5 border-violet-400/30 p-5">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Download className="text-cyan-300" />
-                        <div>
+                      <div className="flex flex-wrap items-start gap-3">
+                        <Download className="mt-1 text-cyan-300" />
+                        <div className="min-w-[220px] flex-1">
                           <p className="font-semibold text-white">Xem trước dữ liệu import</p>
                           <p className="text-xs text-white/45">{importRows.length} dòng hợp lệ · {importErrors.length} dòng lỗi</p>
+                          <div className="mt-4 space-y-2">
+                            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[.03] px-3 py-2.5 text-sm text-white/80 hover:bg-white/[.06]">
+                              <input
+                                type="radio"
+                                className="mt-1"
+                                name="import-mode"
+                                checked={importMode === "merge"}
+                                onChange={() => setImportMode("merge")}
+                              />
+                              <span>
+                                <span className="font-semibold text-white">Gộp với dữ liệu hiện có</span>
+                                <span className="mt-0.5 block text-xs text-white/45">Cập nhật mã trùng · giữ nhân viên cũ không có trong file</span>
+                              </span>
+                            </label>
+                            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[.03] px-3 py-2.5 text-sm text-white/80 hover:bg-white/[.06]">
+                              <input
+                                type="radio"
+                                className="mt-1"
+                                name="import-mode"
+                                checked={importMode === "replace"}
+                                onChange={() => setImportMode("replace")}
+                              />
+                              <span>
+                                <span className="font-semibold text-white">Chỉ dùng file mới</span>
+                                <span className="mt-0.5 block text-xs text-white/45">
+                                  Xóa nhân viên không có trong file
+                                  {importMode === "replace" && importImpact.willRemove > 0
+                                    ? ` · sẽ xóa khoảng ${importImpact.willRemove} người`
+                                    : ""}
+                                  {importMode === "replace" && importImpact.keptForHistory > 0
+                                    ? ` · giữ ${importImpact.keptForHistory} người đã trúng (lịch sử)`
+                                    : ""}
+                                </span>
+                              </span>
+                            </label>
+                          </div>
                         </div>
-                        <button className="btn btn-primary ml-auto" disabled={!importRows.length} onClick={confirmImport}>Xác nhận import</button>
-                        <button className="btn btn-ghost" onClick={() => { setImportRows([]); setImportErrors([]); }}>Hủy</button>
+                        <button className="btn btn-primary ml-auto" disabled={!importRows.length || importing} onClick={() => void confirmImport()}>
+                          {importing ? "Đang import…" : "Xác nhận import"}
+                        </button>
+                        <button
+                          className="btn btn-ghost"
+                          disabled={importing}
+                          onClick={() => {
+                            setImportRows([]);
+                            setImportErrors([]);
+                            setImportMode("merge");
+                          }}
+                        >
+                          Hủy
+                        </button>
                       </div>
                       {importErrors.length > 0 && <p className="mt-3 text-xs text-rose-300">{importErrors.slice(0, 4).map((error) => `Dòng ${error.row}: ${error.message}`).join(" · ")}</p>}
                     </div>
