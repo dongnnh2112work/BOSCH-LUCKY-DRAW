@@ -16,13 +16,18 @@
   --muted: #6f6796;
   --line: #e4def4;
 
+  /* Mirrored stops so the loop has no hard seam */
   --holo: linear-gradient(
-    104deg,
+    90deg,
     #34e2f2 0%,
-    #3b8dff 24%,
-    #8b5cf6 46%,
-    #ff2fa0 72%,
-    #ff8a5c 100%
+    #3b8dff 14%,
+    #8b5cf6 28%,
+    #ff2fa0 42%,
+    #ff8a5c 50%,
+    #ff2fa0 58%,
+    #8b5cf6 72%,
+    #3b8dff 86%,
+    #34e2f2 100%
   );
 }
 
@@ -38,12 +43,16 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 
 .holo-text {
-  background: var(--holo);
+  background-image: var(--holo);
   background-size: 200% 100%;
+  background-repeat: repeat;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: holo-flow 8s linear infinite;
+  /* Keep Vietnamese diacritics inside the clip box */
+  line-height: 1.25;
+  padding-block: 0.08em;
+  animation: holo-flow 10s linear infinite;
 }
 
 .brand-mark {
@@ -150,7 +159,7 @@ button { cursor: pointer; }
 
 @keyframes holo-flow {
   0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
+  100% { background-position: 100% 50%; }
 }
 @keyframes float-particle {
   0%, 100% { transform: translate3d(0, 0, 0); opacity: .15; }

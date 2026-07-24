@@ -4,7 +4,12 @@ import { normalizeEmployeeRows, parseEmployeeFile } from "./import-employees";
 describe("normalizeEmployeeRows", () => {
   it("maps common Vietnamese spreadsheet headers", () => {
     const result = normalizeEmployeeRows([
-      { "Mã số nhân viên": "MB001", "Danh xưng": "Anh", "Họ tên": "Nguyễn Minh Anh" },
+      {
+        "Mã số nhân viên": "MB001",
+        "Danh xưng": "Anh",
+        "Họ tên": "Nguyễn Minh Anh",
+        "Phòng ban": "Kinh doanh",
+      },
     ]);
 
     expect(result.errors).toEqual([]);
@@ -13,9 +18,19 @@ describe("normalizeEmployeeRows", () => {
         employee_code: "MB001",
         title: "Anh",
         full_name: "Nguyễn Minh Anh",
+        department: "Kinh doanh",
         is_active: true,
       },
     ]);
+  });
+
+  it("allows missing department", () => {
+    const result = normalizeEmployeeRows([
+      { code: "MB001", title: "Anh", name: "Nguyễn Minh Anh" },
+    ]);
+
+    expect(result.errors).toEqual([]);
+    expect(result.valid[0].department).toBe("");
   });
 
   it("rejects incomplete and duplicate rows", () => {
@@ -34,9 +49,9 @@ describe("normalizeEmployeeRows", () => {
 
   it("preserves Vietnamese characters from UTF-8 CSV", async () => {
     const csv = [
-      "employee_code,title,full_name",
-      "MBHL-A102,Anh,Nguyễn Minh Anh",
-      "HR-X120,Chị,Phan Bảo Ngọc",
+      "employee_code,title,full_name,department",
+      "MBHL-A102,Anh,Nguyễn Minh Anh,Nhân sự",
+      "HR-X120,Chị,Phan Bảo Ngọc,Công nghệ",
     ].join("\n");
     const bytes = new TextEncoder().encode(csv);
     const file = {
@@ -49,6 +64,8 @@ describe("normalizeEmployeeRows", () => {
     expect(result.errors).toEqual([]);
     expect(result.valid[0].full_name).toBe("Nguyễn Minh Anh");
     expect(result.valid[0].title).toBe("Anh");
+    expect(result.valid[0].department).toBe("Nhân sự");
     expect(result.valid[1].full_name).toBe("Phan Bảo Ngọc");
+    expect(result.valid[1].department).toBe("Công nghệ");
   });
 });

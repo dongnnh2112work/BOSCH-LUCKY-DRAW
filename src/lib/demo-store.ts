@@ -68,6 +68,7 @@ export async function demoUpsertEmployees(rows: ImportEmployee[]) {
     const employee: Employee = {
       id: randomUUID(),
       ...row,
+      department: row.department ?? "",
       is_active: row.is_active ?? true,
       won_at: null,
     };
@@ -168,6 +169,7 @@ export async function demoDraw(prizeId: string, requestedCount = 1) {
         employee_code: employee.employee_code,
         title: employee.title,
         full_name: employee.full_name,
+        department: employee.department ?? "",
         prize_name: prize.name,
         won_at: now,
         status: "awarded",

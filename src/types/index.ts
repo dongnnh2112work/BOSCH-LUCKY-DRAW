@@ -5,6 +5,7 @@ export interface Employee {
   employee_code: string;
   title: string;
   full_name: string;
+  department: string;
   is_active: boolean;
   won_at: string | null;
   created_at?: string;
@@ -26,6 +27,7 @@ export interface Winner {
   employee_code: string;
   title: string;
   full_name: string;
+  department: string;
   prize_name: string;
   won_at: string;
   status?: "awarded" | "forfeited";
@@ -47,6 +49,7 @@ export interface ImportEmployee {
   employee_code: string;
   title: string;
   full_name: string;
+  department?: string;
   is_active?: boolean;
 }
 
@@ -54,4 +57,9 @@ export interface ImportEmployee {
 export function formatEmployeeName(person: { title?: string | null; full_name: string }) {
   const title = person.title?.trim();
   return title ? `${title} ${person.full_name}`.trim() : person.full_name;
+}
+
+/** Uppercase tiếng Việt đúng dấu (tránh CSS text-transform cắt/sai dấu) */
+export function toVietnameseUpperCase(value: string) {
+  return value.normalize("NFC").toLocaleUpperCase("vi-VN");
 }

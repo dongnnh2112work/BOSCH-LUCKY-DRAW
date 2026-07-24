@@ -24,13 +24,14 @@ export async function GET() {
       employee_code: string;
       title: string;
       full_name: string;
+      department: string;
       prize_name: string;
       status: "awarded" | "forfeited";
     }[] = [];
     if (winnerIds.length) {
       const { data, error: winnerError } = await supabase
         .from("winners")
-        .select("id, employee_id, prize_id, won_at, status, employees(employee_code, title, full_name), prizes(name)")
+        .select("id, employee_id, prize_id, won_at, status, employees(employee_code, title, full_name, department), prizes(name)")
         .in("id", winnerIds);
       if (winnerError) throw winnerError;
       winners = winnerIds.flatMap((id) => {
@@ -38,15 +39,23 @@ export async function GET() {
         if (!row || (row.status ?? "awarded") === "forfeited") return [];
         const employee = Array.isArray(row.employees) ? row.employees[0] : row.employees;
         const prize = Array.isArray(row.prizes) ? row.prizes[0] : row.prizes;
+        const emp = employee as {
+          employee_code?: string;
+          title?: string;
+          full_name?: string;
+          department?: string;
+        } | null;
+        const prz = prize as { name?: string } | null;
         return [{
           id: row.id,
           employee_id: row.employee_id,
           prize_id: row.prize_id,
           won_at: row.won_at,
-          employee_code: employee?.employee_code ?? "",
-          title: employee?.title ?? "",
-          full_name: employee?.full_name ?? "",
-          prize_name: prize?.name ?? "",
+          employee_code: emp?.employee_code ?? "",
+          title: emp?.title ?? "",
+          full_name: emp?.full_name ?? "",
+          department: emp?.department ?? "",
+          prize_name: prz?.name ?? "",
           status: "awarded" as const,
         }];
       });

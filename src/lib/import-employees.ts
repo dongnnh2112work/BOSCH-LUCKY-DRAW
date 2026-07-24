@@ -30,6 +30,17 @@ const aliases = {
     "tên",
     "name",
   ],
+  department: [
+    "department",
+    "phong ban",
+    "phòng ban",
+    "phòng/ban",
+    "dept",
+    "don vi",
+    "đơn vị",
+    "bo phan",
+    "bộ phận",
+  ],
 } as const;
 
 function normalizeKey(value: unknown) {
@@ -50,6 +61,7 @@ export function normalizeEmployeeRows(rows: Record<string, unknown>[]) {
     const employee_code = findValue(row, aliases.employee_code);
     const title = findValue(row, aliases.title);
     const full_name = findValue(row, aliases.full_name);
+    const department = findValue(row, aliases.department);
     const rowNumber = index + 2;
 
     if (!employee_code || !title || !full_name) {
@@ -61,7 +73,7 @@ export function normalizeEmployeeRows(rows: Record<string, unknown>[]) {
       return;
     }
     seen.add(employee_code.toLocaleLowerCase());
-    valid.push({ employee_code, title, full_name, is_active: true });
+    valid.push({ employee_code, title, full_name, department, is_active: true });
   });
 
   return { valid, errors };

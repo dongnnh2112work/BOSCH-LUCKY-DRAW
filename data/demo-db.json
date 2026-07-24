@@ -6,7 +6,8 @@
       "title": "Anh",
       "full_name": "Nguyễn Minh Anh",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Kinh doanh"
     },
     {
       "id": "10000000-0000-4000-8000-000000000002",
@@ -14,7 +15,8 @@
       "title": "Anh",
       "full_name": "Trần Hoàng Nam",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Marketing"
     },
     {
       "id": "10000000-0000-4000-8000-000000000003",
@@ -22,7 +24,8 @@
       "title": "Chị",
       "full_name": "Lê Thu Hà",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Nhân sự"
     },
     {
       "id": "10000000-0000-4000-8000-000000000004",
@@ -30,7 +33,8 @@
       "title": "Anh",
       "full_name": "Phạm Gia Huy",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Tài chính"
     },
     {
       "id": "10000000-0000-4000-8000-000000000005",
@@ -38,7 +42,8 @@
       "title": "Chị",
       "full_name": "Vũ Ngọc Linh",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Công nghệ"
     },
     {
       "id": "10000000-0000-4000-8000-000000000006",
@@ -46,7 +51,8 @@
       "title": "Anh",
       "full_name": "Đỗ Quang Minh",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Vận hành"
     },
     {
       "id": "10000000-0000-4000-8000-000000000007",
@@ -54,7 +60,8 @@
       "title": "Chị",
       "full_name": "Hoàng Khánh Vy",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Bán hàng"
     },
     {
       "id": "10000000-0000-4000-8000-000000000008",
@@ -62,7 +69,8 @@
       "title": "Anh",
       "full_name": "Bùi Đức Anh",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Chăm sóc khách hàng"
     },
     {
       "id": "10000000-0000-4000-8000-000000000009",
@@ -70,7 +78,8 @@
       "title": "Anh",
       "full_name": "Đặng Thanh Tùng",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Pháp chế"
     },
     {
       "id": "10000000-0000-4000-8000-000000000010",
@@ -78,7 +87,8 @@
       "title": "Chị",
       "full_name": "Phan Bảo Ngọc",
       "is_active": true,
-      "won_at": null
+      "won_at": null,
+      "department": "Truyền thông"
     }
   ],
   "prizes": [

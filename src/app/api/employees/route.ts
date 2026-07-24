@@ -14,6 +14,7 @@ const employeeSchema = z.object({
   employee_code: z.string().trim().min(1).max(50),
   full_name: z.string().trim().min(1).max(150),
   title: z.string().trim().min(1).max(50),
+  department: z.string().trim().max(150).default(""),
   is_active: z.boolean().default(true),
 });
 
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
       employee_code: item.employee_code,
       title: item.title,
       full_name: item.full_name,
+      department: item.department ?? "",
       is_active: item.is_active,
     }));
     if (isDemoMode()) {

@@ -11,10 +11,10 @@ import { parseEmployeeFile } from "@/lib/import-employees";
 import { formatEmployeeName, type Employee, type ImportEmployee, type Prize, type Winner } from "@/types";
 
 type Tab = "draw" | "employees" | "prizes" | "history";
-type EmployeeDraft = Pick<Employee, "employee_code" | "title" | "full_name" | "is_active"> & { id?: string };
+type EmployeeDraft = Pick<Employee, "employee_code" | "title" | "full_name" | "department" | "is_active"> & { id?: string };
 type PrizeDraft = Pick<Prize, "name" | "quantity" | "sort_order" | "is_active"> & { id?: string };
 
-const emptyEmployee: EmployeeDraft = { employee_code: "", title: "", full_name: "", is_active: true };
+const emptyEmployee: EmployeeDraft = { employee_code: "", title: "", full_name: "", department: "", is_active: true };
 const emptyPrize: PrizeDraft = { name: "", quantity: 1, sort_order: 0, is_active: true };
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -79,7 +79,7 @@ export function AdminDashboard() {
     const term = search.trim().toLocaleLowerCase("vi");
     if (!term) return employees;
     return employees.filter((employee) =>
-      [employee.employee_code, employee.title, employee.full_name]
+      [employee.employee_code, employee.title, employee.full_name, employee.department ?? ""]
         .some((value) => value.toLocaleLowerCase("vi").includes(term)),
     );
   }, [employees, search]);
@@ -405,7 +405,9 @@ export function AdminDashboard() {
                     <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}><Upload size={17} /> Import Excel/CSV</button>
                     <button className="btn btn-primary" onClick={() => setEmployeeDraft(emptyEmployee)}><Plus size={17} /> Thêm nhân viên</button>
                   </SectionTitle>
-
+                  <p className="mb-5 text-xs text-white/40">
+                    Excel/CSV: cột <span className="text-white/65">Mã số nhân viên</span>, <span className="text-white/65">Danh xưng</span>, <span className="text-white/65">Họ tên</span>, <span className="text-white/65">Phòng ban</span> (tùy chọn).
+                  </p>
                   {(importRows.length > 0 || importErrors.length > 0) && (
                     <div className="panel mb-5 border-violet-400/30 p-5">
                       <div className="flex flex-wrap items-center gap-3">
@@ -425,14 +427,21 @@ export function AdminDashboard() {
                     <div className="flex flex-wrap gap-3 border-b border-white/10 p-4">
                       <div className="relative min-w-[240px] flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/35" size={17} />
-                        <input className="input pl-10" placeholder="Tìm mã, danh xưng hoặc họ tên..." value={search} onChange={(event) => setSearch(event.target.value)} />
+                        <input className="input pl-10" placeholder="Tìm mã, danh xưng, họ tên hoặc phòng ban..." value={search} onChange={(event) => setSearch(event.target.value)} />
                       </div>
                       <button className="btn btn-ghost"><ListFilter size={17} /> {filteredEmployees.length} kết quả</button>
                     </div>
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[820px] text-left text-sm">
+                      <table className="w-full min-w-[960px] text-left text-sm">
                         <thead className="bg-white/[.04] text-[11px] uppercase tracking-wider text-white/40">
-                          <tr><th className="px-5 py-4">Mã số NV</th><th className="px-5 py-4">Danh xưng</th><th className="px-5 py-4">Họ và tên</th><th className="px-5 py-4">Trạng thái</th><th className="px-5 py-4 text-right">Thao tác</th></tr>
+                          <tr>
+                            <th className="px-5 py-4">Mã số NV</th>
+                            <th className="px-5 py-4">Danh xưng</th>
+                            <th className="px-5 py-4">Họ và tên</th>
+                            <th className="px-5 py-4">Phòng ban</th>
+                            <th className="px-5 py-4">Trạng thái</th>
+                            <th className="px-5 py-4 text-right">Thao tác</th>
+                          </tr>
                         </thead>
                         <tbody className="divide-y divide-white/8">
                           {filteredEmployees.map((employee) => (
@@ -440,9 +449,10 @@ export function AdminDashboard() {
                               <td className="px-5 py-4 font-mono font-bold text-cyan-300">{employee.employee_code}</td>
                               <td className="px-5 py-4 text-white/55">{employee.title}</td>
                               <td className="px-5 py-4 font-semibold text-white">{employee.full_name}</td>
+                              <td className="px-5 py-4 text-white/60">{employee.department || "—"}</td>
                               <td className="px-5 py-4"><Status employee={employee} /></td>
                               <td className="px-5 py-4 text-right">
-                                <button aria-label="Sửa" className="p-2 text-white/40 hover:text-cyan-300" onClick={() => setEmployeeDraft({ id: employee.id, employee_code: employee.employee_code, title: employee.title, full_name: employee.full_name, is_active: employee.is_active })}><Pencil size={16} /></button>
+                                <button aria-label="Sửa" className="p-2 text-white/40 hover:text-cyan-300" onClick={() => setEmployeeDraft({ id: employee.id, employee_code: employee.employee_code, title: employee.title, full_name: employee.full_name, department: employee.department ?? "", is_active: employee.is_active })}><Pencil size={16} /></button>
                                 <button aria-label="Xóa" className="p-2 text-white/40 hover:text-rose-300" onClick={() => void deleteEmployee(employee)}><Trash2 size={16} /></button>
                               </td>
                             </tr>
@@ -500,6 +510,7 @@ export function AdminDashboard() {
                             <th className="px-5 py-4">Thời gian</th>
                             <th className="px-5 py-4">Mã NV</th>
                             <th className="px-5 py-4">Người trúng</th>
+                            <th className="px-5 py-4">Phòng ban</th>
                             <th className="px-5 py-4">Giải thưởng</th>
                             <th className="px-5 py-4">Trạng thái</th>
                             <th className="px-5 py-4 text-right">Thao tác</th>
@@ -515,6 +526,7 @@ export function AdminDashboard() {
                                 </td>
                                 <td className="px-5 py-4 font-mono font-bold text-cyan-300">{winner.employee_code}</td>
                                 <td className="px-5 py-4 font-semibold text-white">{formatEmployeeName(winner)}</td>
+                                <td className="px-5 py-4 text-white/60">{winner.department || "—"}</td>
                                 <td className="px-5 py-4">
                                   <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300">{winner.prize_name}</span>
                                 </td>
@@ -558,6 +570,7 @@ export function AdminDashboard() {
           <Field label="Mã số nhân viên"><input className="input" value={employeeDraft.employee_code} onChange={(event) => setEmployeeDraft({ ...employeeDraft, employee_code: event.target.value })} /></Field>
           <Field label="Danh xưng"><input className="input" placeholder="Anh / Chị / Ông / Bà…" value={employeeDraft.title} onChange={(event) => setEmployeeDraft({ ...employeeDraft, title: event.target.value })} /></Field>
           <Field label="Họ và tên"><input className="input" value={employeeDraft.full_name} onChange={(event) => setEmployeeDraft({ ...employeeDraft, full_name: event.target.value })} /></Field>
+          <Field label="Phòng ban"><input className="input" placeholder="VD: Kinh doanh, Nhân sự…" value={employeeDraft.department} onChange={(event) => setEmployeeDraft({ ...employeeDraft, department: event.target.value })} /></Field>
           <label className="flex items-center gap-3 text-sm text-white/80"><input type="checkbox" checked={employeeDraft.is_active} onChange={(event) => setEmployeeDraft({ ...employeeDraft, is_active: event.target.checked })} /> Đủ điều kiện tham gia</label>
           <button className="btn btn-primary mt-6 w-full" onClick={saveEmployee}>Lưu nhân viên</button>
         </Modal>

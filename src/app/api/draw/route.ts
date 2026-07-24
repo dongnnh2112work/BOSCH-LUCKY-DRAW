@@ -35,7 +35,12 @@ function mapWinnerRow(row: {
 }) {
   const employee = Array.isArray(row.employees) ? row.employees[0] : row.employees;
   const prize = Array.isArray(row.prizes) ? row.prizes[0] : row.prizes;
-  const emp = employee as { employee_code?: string; title?: string; full_name?: string } | null;
+  const emp = employee as {
+    employee_code?: string;
+    title?: string;
+    full_name?: string;
+    department?: string;
+  } | null;
   const prz = prize as { name?: string } | null;
   return {
     id: row.id,
@@ -47,6 +52,7 @@ function mapWinnerRow(row: {
     employee_code: emp?.employee_code ?? "",
     title: emp?.title ?? "",
     full_name: emp?.full_name ?? "",
+    department: emp?.department ?? "",
     prize_name: prz?.name ?? "",
   };
 }
@@ -57,7 +63,7 @@ export async function GET() {
     const supabase = createAdminSupabase();
     const { data, error } = await supabase
       .from("winners")
-      .select("id, employee_id, prize_id, won_at, status, forfeited_at, employees(employee_code, title, full_name), prizes(name)")
+      .select("id, employee_id, prize_id, won_at, status, forfeited_at, employees(employee_code, title, full_name, department), prizes(name)")
       .order("won_at", { ascending: false });
     if (error) throw error;
     return NextResponse.json((data ?? []).map(mapWinnerRow));
@@ -220,6 +226,7 @@ export async function POST(request: NextRequest) {
         employee_code: string;
         title: string;
         full_name: string;
+        department: string;
         prize_name: string;
         won_at: string;
       }) => ({
@@ -229,6 +236,7 @@ export async function POST(request: NextRequest) {
         employee_code: winner.employee_code,
         title: winner.title,
         full_name: winner.full_name,
+        department: winner.department ?? "",
         prize_name: winner.prize_name,
         won_at: winner.won_at,
         status: "awarded" as const,

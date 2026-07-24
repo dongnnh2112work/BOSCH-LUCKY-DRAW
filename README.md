@@ -47,11 +47,11 @@ Mở `http://localhost:3000/admin` trên máy điều khiển và `http://localh
 
 File import hỗ trợ `.xlsx`, `.xls`, `.csv` với các cột:
 
-| Mã số nhân viên | Danh xưng | Họ tên |
-| --- | --- | --- |
-| MB001 | Anh | Nguyễn Minh Anh |
+| Mã số nhân viên | Danh xưng | Họ tên | Phòng ban |
+| --- | --- | --- | --- |
+| MB001 | Anh | Nguyễn Minh Anh | Kinh doanh |
 
-Các tên cột tiếng Anh `employee_code`, `title`, `full_name` cũng được hỗ trợ. Khi quay, màn hình quay **mã số nhân viên** và hiện **Danh xưng + Họ tên**.
+Các tên cột tiếng Anh `employee_code`, `title`, `full_name`, `department` cũng được hỗ trợ. Cột phòng ban là tùy chọn. Khi quay, màn hình quay **mã số nhân viên** và hiện **Danh xưng + Họ tên**, kèm **Phòng ban** (nếu có).
 
 ## 4. Nhận diện thương hiệu
 
