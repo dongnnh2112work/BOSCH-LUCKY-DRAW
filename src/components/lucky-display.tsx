@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import confetti from "canvas-confetti";
-import { Expand, Sparkles, RotateCw } from "lucide-react";
+import { Expand, RotateCw } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase";
 import { formatEmployeeName, toVietnameseUpperCase, type DrawState, type Winner } from "@/types";
 
@@ -131,11 +131,6 @@ export function LuckyDisplay() {
       ? (isSpinning ? rollingCodes[0] ?? "------" : activeWinners[0]?.employee_code ?? "------")
       : shownCode;
   const prizeTitle = toVietnameseUpperCase(state.prize_name || state.winner?.prize_name || "");
-  const statusLabel = isIdle
-    ? (prizeTitle ? `Sẵn sàng quay · ${prizeTitle}` : "Sẵn sàng quay số")
-    : isSpinning
-      ? (isBatch ? `Đang tìm kiếm ${activeWinners.length} người may mắn` : "Đang tìm kiếm người may mắn")
-      : (prizeTitle || "Lucky Draw");
 
   return (
     <main className="relative grid h-dvh max-h-dvh w-dvw place-items-center overflow-hidden bg-black text-white [font-family:var(--font-be-vietnam)]">
@@ -173,7 +168,7 @@ export function LuckyDisplay() {
               transition={{ duration: .45 }}
               className="max-w-[1600px] shrink-0 text-[88px] font-bold tracking-[.12em] holo-text drop-shadow-[0_8px_40px_rgba(120,90,255,.35)]"
             >
-              {prizeTitle || "Chuẩn bị quay số"}
+              {prizeTitle || "Chuẩn Bị Quay Số"}
             </motion.p>
 
             <div className="flex w-full flex-col items-center">
@@ -204,19 +199,6 @@ export function LuckyDisplay() {
                   </div>
 
                   <AnimatePresence mode="wait">
-                    {(isIdle || isSpinning) && (
-                      <motion.div
-                        key="status"
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
-                        className="mt-10 inline-flex items-center gap-3 rounded-full border border-white/12 bg-white/5 px-7 py-3 text-[22px] font-medium text-white/70 backdrop-blur"
-                      >
-                        {isSpinning ? <RotateCw size={20} className="animate-spin text-[#34e2f2]" /> : <Sparkles size={20} className="text-[#34e2f2]" />}
-                        {statusLabel}
-                      </motion.div>
-                    )}
-
                     {(state.phase === "revealing" || state.phase === "winner") && state.winner && (
                       <motion.div
                         key={`winner-${state.sequence}`}
@@ -309,14 +291,6 @@ function BatchWinnerGrid({
           );
         })}
       </div>
-      <AnimatePresence>
-        {phase === "spinning" && (
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-8 flex items-center justify-center gap-3 text-[20px] uppercase tracking-[.24em] text-white/55">
-            <RotateCw className="animate-spin text-[#34e2f2]" size={20} />
-            Đang tìm kiếm {winners.length} người may mắn
-          </motion.p>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
