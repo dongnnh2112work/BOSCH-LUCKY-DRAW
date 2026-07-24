@@ -24,13 +24,18 @@ describe("normalizeEmployeeRows", () => {
     ]);
   });
 
-  it("allows missing department", () => {
+  it("allows missing title and department", () => {
     const result = normalizeEmployeeRows([
-      { code: "MB001", title: "Anh", name: "Nguyễn Minh Anh" },
+      { code: "MB001", name: "Nguyễn Minh Anh" },
     ]);
 
     expect(result.errors).toEqual([]);
-    expect(result.valid[0].department).toBe("");
+    expect(result.valid[0]).toMatchObject({
+      employee_code: "MB001",
+      title: "",
+      full_name: "Nguyễn Minh Anh",
+      department: "",
+    });
   });
 
   it("rejects incomplete and duplicate rows", () => {
@@ -43,7 +48,7 @@ describe("normalizeEmployeeRows", () => {
     expect(result.valid).toHaveLength(1);
     expect(result.errors).toEqual([
       { row: 3, message: "Trùng mã MB001 trong tệp" },
-      { row: 4, message: "Thiếu mã số, danh xưng hoặc họ tên" },
+      { row: 4, message: "Thiếu mã số hoặc họ tên" },
     ]);
   });
 

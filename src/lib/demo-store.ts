@@ -68,6 +68,7 @@ export async function demoUpsertEmployees(rows: ImportEmployee[]) {
     const employee: Employee = {
       id: randomUUID(),
       ...row,
+      title: row.title ?? "",
       department: row.department ?? "",
       is_active: row.is_active ?? true,
       won_at: null,

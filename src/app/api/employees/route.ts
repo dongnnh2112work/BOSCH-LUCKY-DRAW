@@ -13,7 +13,7 @@ const employeeSchema = z.object({
   id: z.string().uuid().optional(),
   employee_code: z.string().trim().min(1).max(50),
   full_name: z.string().trim().min(1).max(150),
-  title: z.string().trim().min(1).max(50),
+  title: z.string().trim().max(50).default(""),
   department: z.string().trim().max(150).default(""),
   is_active: z.boolean().default(true),
 });
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     const input = z.union([employeeSchema, z.array(employeeSchema).min(1)]).parse(await request.json());
     const rows = (Array.isArray(input) ? input : [input]).map((item) => ({
       employee_code: item.employee_code,
-      title: item.title,
+      title: item.title ?? "",
       full_name: item.full_name,
       department: item.department ?? "",
       is_active: item.is_active,

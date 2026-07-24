@@ -406,7 +406,7 @@ export function AdminDashboard() {
                     <button className="btn btn-primary" onClick={() => setEmployeeDraft(emptyEmployee)}><Plus size={17} /> Thêm nhân viên</button>
                   </SectionTitle>
                   <p className="mb-5 text-xs text-white/40">
-                    Excel/CSV: cột <span className="text-white/65">Mã số nhân viên</span>, <span className="text-white/65">Danh xưng</span>, <span className="text-white/65">Họ tên</span>, <span className="text-white/65">Phòng ban</span> (tùy chọn).
+                    Excel/CSV: cột <span className="text-white/65">Mã số nhân viên</span>, <span className="text-white/65">Họ tên</span> (bắt buộc); <span className="text-white/65">Danh xưng</span>, <span className="text-white/65">Phòng ban</span> (tùy chọn — không có thì không hiện).
                   </p>
                   {(importRows.length > 0 || importErrors.length > 0) && (
                     <div className="panel mb-5 border-violet-400/30 p-5">
@@ -447,7 +447,7 @@ export function AdminDashboard() {
                           {filteredEmployees.map((employee) => (
                             <tr key={employee.id} className="hover:bg-white/[.04]">
                               <td className="px-5 py-4 font-mono font-bold text-cyan-300">{employee.employee_code}</td>
-                              <td className="px-5 py-4 text-white/55">{employee.title}</td>
+                              <td className="px-5 py-4 text-white/55">{employee.title || "—"}</td>
                               <td className="px-5 py-4 font-semibold text-white">{employee.full_name}</td>
                               <td className="px-5 py-4 text-white/60">{employee.department || "—"}</td>
                               <td className="px-5 py-4"><Status employee={employee} /></td>
@@ -568,7 +568,7 @@ export function AdminDashboard() {
       {employeeDraft && (
         <Modal title={employeeDraft.id ? "Chỉnh sửa nhân viên" : "Thêm nhân viên"} onClose={() => setEmployeeDraft(null)}>
           <Field label="Mã số nhân viên"><input className="input" value={employeeDraft.employee_code} onChange={(event) => setEmployeeDraft({ ...employeeDraft, employee_code: event.target.value })} /></Field>
-          <Field label="Danh xưng"><input className="input" placeholder="Anh / Chị / Ông / Bà…" value={employeeDraft.title} onChange={(event) => setEmployeeDraft({ ...employeeDraft, title: event.target.value })} /></Field>
+          <Field label="Danh xưng (tùy chọn)"><input className="input" placeholder="Anh / Chị / Ông / Bà… — để trống nếu không dùng" value={employeeDraft.title} onChange={(event) => setEmployeeDraft({ ...employeeDraft, title: event.target.value })} /></Field>
           <Field label="Họ và tên"><input className="input" value={employeeDraft.full_name} onChange={(event) => setEmployeeDraft({ ...employeeDraft, full_name: event.target.value })} /></Field>
           <Field label="Phòng ban"><input className="input" placeholder="VD: Kinh doanh, Nhân sự…" value={employeeDraft.department} onChange={(event) => setEmployeeDraft({ ...employeeDraft, department: event.target.value })} /></Field>
           <label className="flex items-center gap-3 text-sm text-white/80"><input type="checkbox" checked={employeeDraft.is_active} onChange={(event) => setEmployeeDraft({ ...employeeDraft, is_active: event.target.checked })} /> Đủ điều kiện tham gia</label>

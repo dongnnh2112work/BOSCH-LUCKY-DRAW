@@ -51,7 +51,7 @@ File import hỗ trợ `.xlsx`, `.xls`, `.csv` với các cột:
 | --- | --- | --- | --- |
 | MB001 | Anh | Nguyễn Minh Anh | Kinh doanh |
 
-Các tên cột tiếng Anh `employee_code`, `title`, `full_name`, `department` cũng được hỗ trợ. Cột phòng ban là tùy chọn. Khi quay, màn hình quay **mã số nhân viên** và hiện **Danh xưng + Họ tên**, kèm **Phòng ban** (nếu có).
+Các tên cột tiếng Anh `employee_code`, `title`, `full_name`, `department` cũng được hỗ trợ. Cột **danh xưng** và **phòng ban** là tùy chọn — nếu trống thì không hiện trên màn hình. Khi quay, màn hình quay **mã số nhân viên** và hiện **Họ tên** (kèm danh xưng/phòng ban nếu có).
 
 ## 4. Nhận diện thương hiệu
 

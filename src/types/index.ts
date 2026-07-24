@@ -47,7 +47,7 @@ export interface DrawState {
 
 export interface ImportEmployee {
   employee_code: string;
-  title: string;
+  title?: string;
   full_name: string;
   department?: string;
   is_active?: boolean;

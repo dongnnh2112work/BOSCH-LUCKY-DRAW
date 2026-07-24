@@ -64,8 +64,8 @@ export function normalizeEmployeeRows(rows: Record<string, unknown>[]) {
     const department = findValue(row, aliases.department);
     const rowNumber = index + 2;
 
-    if (!employee_code || !title || !full_name) {
-      errors.push({ row: rowNumber, message: "Thiếu mã số, danh xưng hoặc họ tên" });
+    if (!employee_code || !full_name) {
+      errors.push({ row: rowNumber, message: "Thiếu mã số hoặc họ tên" });
       return;
     }
     if (seen.has(employee_code.toLocaleLowerCase())) {
