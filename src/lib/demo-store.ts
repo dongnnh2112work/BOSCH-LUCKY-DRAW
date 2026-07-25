@@ -218,9 +218,24 @@ export async function demoDraw(prizeId: string, requestedCount = 1) {
       prize_id: prize.id,
       winner_id: winners[0].id,
       winner_ids: winners.map((winner) => winner.id),
-      sequence: database.state.sequence + 1,
+      // Giữ sequence nếu đã arm spin — tránh Display reset đồng hồ 12s.
+      sequence: database.state.phase === "spinning"
+        ? database.state.sequence
+        : database.state.sequence + 1,
     };
     return winners;
+  });
+}
+
+export async function demoArmSpin(prizeId: string) {
+  return mutate((database) => {
+    const prize = database.prizes.find((item) => item.id === prizeId && item.is_active);
+    if (!prize) throw new Error("Giải thưởng không tồn tại hoặc đã tắt");
+    database.state.phase = "spinning";
+    database.state.prize_id = prizeId;
+    database.state.winner_id = null;
+    database.state.winner_ids = [];
+    database.state.sequence += 1;
   });
 }
 

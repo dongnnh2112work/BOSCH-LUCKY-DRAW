@@ -44,6 +44,7 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [drawing, setDrawing] = useState(false);
   const [drawCount, setDrawCount] = useState(1);
+  const [spinSeconds, setSpinSeconds] = useState(12);
   const [notice, setNotice] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const [search, setSearch] = useState("");
   const [employeeDraft, setEmployeeDraft] = useState<EmployeeDraft | null>(null);
@@ -229,11 +230,26 @@ export function AdminDashboard() {
     if (!selectedPrize) return flash("error", "Hãy chọn một hạng mục giải");
     if (maxDrawCount <= 0) return flash("error", "Không còn suất để quay");
     const count = selectedDrawCount;
+    const prize = prizes.find((item) => item.id === selectedPrize);
+    // Báo Display spin ngay (cùng trình duyệt / máy), không chờ API.
+    try {
+      const bus = new BroadcastChannel("mb-lucky-draw");
+      bus.postMessage({
+        type: "spin-start",
+        count,
+        prize_id: selectedPrize,
+        prize_name: prize?.name ?? "",
+        prize_description: prize?.description ?? "",
+      });
+      bus.close();
+    } catch {
+      // BroadcastChannel không hỗ trợ — Display vẫn poll /api/state
+    }
     setDrawing(true);
     try {
       const result = await request<{ winners: Winner[] }>("/api/draw", {
         method: "POST",
-        body: JSON.stringify({ action: "draw", prize_id: selectedPrize, count }),
+        body: JSON.stringify({ action: "draw", prize_id: selectedPrize, count, spin_seconds: spinSeconds }),
       });
       flash(
         "ok",
@@ -418,7 +434,7 @@ export function AdminDashboard() {
                           <span className="h-px flex-1 bg-white/10" />
                         </div>
 
-                        <div className="grid gap-3 sm:grid-cols-[.9fr_1.1fr]">
+                        <div className="grid gap-3 sm:grid-cols-[.75fr_.75fr_1fr]">
                           <label className="block">
                             <span className="mb-2 block text-xs font-bold uppercase tracking-[.17em] text-white/40">Số người mỗi vòng</span>
                             <select
@@ -430,6 +446,21 @@ export function AdminDashboard() {
                               {Array.from({ length: Math.max(1, maxDrawCount) }, (_, index) => index + 1).map((count) => (
                                 <option key={count} value={count}>
                                   {count} người
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="block">
+                            <span className="mb-2 block text-xs font-bold uppercase tracking-[.17em] text-white/40">Thời gian quay</span>
+                            <select
+                              className="input h-16 text-lg font-semibold"
+                              value={spinSeconds}
+                              disabled={drawing}
+                              onChange={(event) => setSpinSeconds(Number(event.target.value))}
+                            >
+                              {[5, 8, 10, 12, 15, 20, 30].map((seconds) => (
+                                <option key={seconds} value={seconds}>
+                                  {seconds} giây
                                 </option>
                               ))}
                             </select>

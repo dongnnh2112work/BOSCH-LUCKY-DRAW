@@ -73,6 +73,24 @@
       "won_at": null
     },
     {
+      "id": "d2c8de20-c95d-4d9e-86cf-c50620b2ad5c",
+      "employee_code": "1002020",
+      "title": "",
+      "full_name": "Nguyễn Duy Thuận",
+      "department": "IT",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "46fcd7a0-be17-4ff7-a56e-f45177070410",
+      "employee_code": "1002113",
+      "title": "",
+      "full_name": "Nguyễn Quang Hiếu",
+      "department": "IT",
+      "is_active": true,
+      "won_at": null
+    },
+    {
       "id": "3e1af5e2-f28a-41b2-a23d-977b207db71d",
       "employee_code": "1002371",
       "title": "",
@@ -244,15 +262,6 @@
       "won_at": null
     },
     {
-      "id": "b61e8f27-6a9c-498b-bbb8-81e26d0f241e",
-      "employee_code": "1000775",
-      "title": "",
-      "full_name": "Chu Bảo Phương",
-      "department": "OP",
-      "is_active": true,
-      "won_at": null
-    },
-    {
       "id": "a1805600-032b-41d2-8f75-f41e820f68dc",
       "employee_code": "1002434",
       "title": "",
@@ -284,15 +293,6 @@
       "employee_code": "1001139",
       "title": "",
       "full_name": "Bùi Ngọc Minh",
-      "department": "HR",
-      "is_active": true,
-      "won_at": null
-    },
-    {
-      "id": "090402b6-0589-4d14-8629-defda0716a53",
-      "employee_code": "1000360",
-      "title": "",
-      "full_name": "Trương Khánh Ngân",
       "department": "HR",
       "is_active": true,
       "won_at": null
@@ -505,19 +505,19 @@
       "won_at": null
     },
     {
-      "id": "16fc3370-98be-4ef8-8522-a6f030e3bcea",
-      "employee_code": "1001121",
+      "id": "0634b280-9c26-4099-ad17-a7160443cec3",
+      "employee_code": "1001366",
       "title": "",
-      "full_name": "Võ Anh Tuấn",
+      "full_name": "Vũ Trường Sinh",
       "department": "HR",
       "is_active": true,
       "won_at": null
     },
     {
-      "id": "0634b280-9c26-4099-ad17-a7160443cec3",
-      "employee_code": "1001366",
+      "id": "16fc3370-98be-4ef8-8522-a6f030e3bcea",
+      "employee_code": "1001121",
       "title": "",
-      "full_name": "Vũ Trường Sinh",
+      "full_name": "Võ Anh Tuấn",
       "department": "HR",
       "is_active": true,
       "won_at": null
@@ -581,15 +581,6 @@
       "employee_code": "1001395",
       "title": "",
       "full_name": "Phạm Anh Thư",
-      "department": "Risk",
-      "is_active": true,
-      "won_at": null
-    },
-    {
-      "id": "fd97b14c-5632-4c11-8b9a-2406067db11f",
-      "employee_code": "1002021",
-      "title": "",
-      "full_name": "Đặng Minh Trang",
       "department": "Risk",
       "is_active": true,
       "won_at": null
@@ -717,6 +708,15 @@
       "title": "",
       "full_name": "Phạm Minh Chính",
       "department": "OP",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "fd97b14c-5632-4c11-8b9a-2406067db11f",
+      "employee_code": "1002021",
+      "title": "",
+      "full_name": "Đặng Minh Trang",
+      "department": "Risk",
       "is_active": true,
       "won_at": null
     },
@@ -1441,6 +1441,15 @@
       "won_at": null
     },
     {
+      "id": "8de81eba-79c8-4b2a-b24d-120afc45ba7a",
+      "employee_code": "1002220",
+      "title": "",
+      "full_name": "Phạm Lương Đạt",
+      "department": "IT",
+      "is_active": true,
+      "won_at": null
+    },
+    {
       "id": "0409dc85-fa0d-4d50-8b60-311ae6e5fa55",
       "employee_code": "1002368",
       "title": "",
@@ -1571,15 +1580,6 @@
       "employee_code": "1001349",
       "title": "",
       "full_name": "Phạm Ngọc Hà",
-      "department": "IT",
-      "is_active": true,
-      "won_at": null
-    },
-    {
-      "id": "8de81eba-79c8-4b2a-b24d-120afc45ba7a",
-      "employee_code": "1002220",
-      "title": "",
-      "full_name": "Phạm Lương Đạt",
       "department": "IT",
       "is_active": true,
       "won_at": null
@@ -1778,6 +1778,15 @@
       "employee_code": "1001622",
       "title": "",
       "full_name": "Nguyễn Lê Khánh Ngọc",
+      "department": "Banca Sales-force",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "d15cd989-69e7-4143-9992-ca577a4b243f",
+      "employee_code": "1002316",
+      "title": "",
+      "full_name": "Lê Thị Yến",
       "department": "Banca Sales-force",
       "is_active": true,
       "won_at": null
@@ -2201,15 +2210,6 @@
       "employee_code": "1000093",
       "title": "",
       "full_name": "Hoàng Quốc Hưng",
-      "department": "Banca Sales-force",
-      "is_active": true,
-      "won_at": null
-    },
-    {
-      "id": "d15cd989-69e7-4143-9992-ca577a4b243f",
-      "employee_code": "1002316",
-      "title": "",
-      "full_name": "Lê Thị Yến",
       "department": "Banca Sales-force",
       "is_active": true,
       "won_at": null
@@ -2692,15 +2692,6 @@
       "won_at": null
     },
     {
-      "id": "a15b12f1-c645-4090-b755-4230b6acb941",
-      "employee_code": "1000108",
-      "title": "",
-      "full_name": "Chu Thu Hiền",
-      "department": "Banca HO",
-      "is_active": true,
-      "won_at": null
-    },
-    {
       "id": "da82262d-4cc1-4533-955f-d0c3d53859ab",
       "employee_code": "1000640",
       "title": "",
@@ -2814,6 +2805,15 @@
       "title": "",
       "full_name": "Trần Tuấn Anh",
       "department": "Banca Sales-force",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "a15b12f1-c645-4090-b755-4230b6acb941",
+      "employee_code": "1000108",
+      "title": "",
+      "full_name": "Chu Thu Hiền",
+      "department": "Banca HO",
       "is_active": true,
       "won_at": null
     },
@@ -4123,6 +4123,15 @@
       "won_at": null
     },
     {
+      "id": "5dcc5a5e-4426-4fbe-80b0-3a82a076514f",
+      "employee_code": "1002293",
+      "title": "",
+      "full_name": "Trần Thị Thanh Xuân",
+      "department": "Banca Sales-force",
+      "is_active": true,
+      "won_at": null
+    },
+    {
       "id": "eff8ccb6-f05a-45b5-a519-4540be8129e7",
       "employee_code": "1000756",
       "title": "",
@@ -4330,15 +4339,6 @@
       "won_at": null
     },
     {
-      "id": "dd8d9c26-cb1b-4ec5-94ca-77357f898eba",
-      "employee_code": "1001503",
-      "title": "",
-      "full_name": "Vũ Thị Luyến",
-      "department": "Banca Sales-force",
-      "is_active": true,
-      "won_at": null
-    },
-    {
       "id": "d6d9d33b-fcde-41b5-9dab-39f49c8fc3a0",
       "employee_code": "1001587",
       "title": "",
@@ -4415,15 +4415,6 @@
       "employee_code": "1001987",
       "title": "",
       "full_name": "Từ Lan Phương",
-      "department": "Banca Sales-force",
-      "is_active": true,
-      "won_at": null
-    },
-    {
-      "id": "5dcc5a5e-4426-4fbe-80b0-3a82a076514f",
-      "employee_code": "1002293",
-      "title": "",
-      "full_name": "Trần Thị Thanh Xuân",
       "department": "Banca Sales-force",
       "is_active": true,
       "won_at": null
@@ -4595,6 +4586,15 @@
       "employee_code": "1002296",
       "title": "",
       "full_name": "Nguyễn Thị Thư",
+      "department": "Banca Sales-force",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "dd8d9c26-cb1b-4ec5-94ca-77357f898eba",
+      "employee_code": "1001503",
+      "title": "",
+      "full_name": "Vũ Thị Luyến",
       "department": "Banca Sales-force",
       "is_active": true,
       "won_at": null
@@ -5815,11 +5815,11 @@
       "won_at": null
     },
     {
-      "id": "f3f4a0b9-dd78-4f33-80d3-705cf5fd2dd1",
-      "employee_code": "1001332",
+      "id": "b61e8f27-6a9c-498b-bbb8-81e26d0f241e",
+      "employee_code": "1000775",
       "title": "",
-      "full_name": "Lê Anh Đức",
-      "department": "IT",
+      "full_name": "Chu Bảo Phương",
+      "department": "OP",
       "is_active": true,
       "won_at": null
     },
@@ -5829,6 +5829,24 @@
       "title": "",
       "full_name": "Nguyễn Thanh Hoà",
       "department": "Banca Sales-force",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "090402b6-0589-4d14-8629-defda0716a53",
+      "employee_code": "1000360",
+      "title": "",
+      "full_name": "Trương Khánh Ngân",
+      "department": "HR",
+      "is_active": true,
+      "won_at": null
+    },
+    {
+      "id": "f3f4a0b9-dd78-4f33-80d3-705cf5fd2dd1",
+      "employee_code": "1001332",
+      "title": "",
+      "full_name": "Lê Anh Đức",
+      "department": "IT",
       "is_active": true,
       "won_at": null
     },
@@ -5873,24 +5891,6 @@
       "employee_code": "1001330",
       "title": "",
       "full_name": "Trần Nam Hiếu",
-      "department": "IT",
-      "is_active": true,
-      "won_at": null
-    },
-    {
-      "id": "d2c8de20-c95d-4d9e-86cf-c50620b2ad5c",
-      "employee_code": "1002020",
-      "title": "",
-      "full_name": "Nguyễn Duy Thuận",
-      "department": "IT",
-      "is_active": true,
-      "won_at": null
-    },
-    {
-      "id": "46fcd7a0-be17-4ff7-a56e-f45177070410",
-      "employee_code": "1002113",
-      "title": "",
-      "full_name": "Nguyễn Quang Hiếu",
       "department": "IT",
       "is_active": true,
       "won_at": null
@@ -5944,6 +5944,6 @@
     "prize_id": null,
     "winner_id": null,
     "winner_ids": [],
-    "sequence": 186
+    "sequence": 201
   }
 }
