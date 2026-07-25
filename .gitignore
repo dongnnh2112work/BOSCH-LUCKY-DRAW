@@ -9,3 +9,8 @@ test-results
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+data/data-source.json
+data/data-source.json.tmp
+data/demo-db.json.tmp
+data/winners-session-backup.json
+data/winners-session-backup.json.tmp

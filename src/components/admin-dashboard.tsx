@@ -5,14 +5,22 @@ import Image from "next/image";
 import {
   Award, ChevronRight, CircleGauge, Download, Gift, History, ListFilter,
   LoaderCircle, MonitorPlay, MonitorUp, Pencil, Plus, RefreshCcw, Search, Sparkles,
-  Trash2, Upload, UserX, Users, X,
+  Trash2, Upload, UserX, Users, X, Archive,
 } from "lucide-react";
 import { parseEmployeeFile } from "@/lib/import-employees";
 import { formatEmployeeName, type Employee, type ImportEmployee, type Prize, type Winner } from "@/types";
+import { DataSourceBadge } from "@/components/data-source-badge";
 
 type Tab = "draw" | "employees" | "prizes" | "history";
 type EmployeeDraft = Pick<Employee, "employee_code" | "title" | "full_name" | "department" | "is_active"> & { id?: string };
 type PrizeDraft = Pick<Prize, "name" | "description" | "quantity" | "sort_order" | "is_active"> & { id?: string };
+
+interface WinnersSessionBackup {
+  backedUpAt: string;
+  source: "offline" | "supabase";
+  winnerCount: number;
+  winners: Winner[];
+}
 
 const emptyEmployee: EmployeeDraft = { employee_code: "", title: "", full_name: "", department: "", is_active: true };
 const emptyPrize: PrizeDraft = { name: "", description: "", quantity: 1, sort_order: 0, is_active: true };
@@ -44,6 +52,10 @@ export function AdminDashboard() {
   const [importErrors, setImportErrors] = useState<{ row: number; message: string }[]>([]);
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const [importing, setImporting] = useState(false);
+  const [sessionBackup, setSessionBackup] = useState<WinnersSessionBackup | null>(null);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [backupLoading, setBackupLoading] = useState(false);
+  const [backupAvailable, setBackupAvailable] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const loadData = useCallback(async () => {
@@ -69,6 +81,19 @@ export function AdminDashboard() {
     const timer = window.setTimeout(() => void loadData(), 0);
     return () => window.clearTimeout(timer);
   }, [loadData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const status = await request<{ localStorageWritable: boolean }>("/api/data-source");
+        if (!cancelled) setBackupAvailable(status.localStorageWritable);
+      } catch {
+        // Giữ mặc định nếu không đọc được trạng thái.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const eligible = employees.filter((employee) => employee.is_active && !employee.won_at).length;
   const currentPrize = prizes.find((prize) => prize.id === selectedPrize);
@@ -245,13 +270,30 @@ export function AdminDashboard() {
   }
 
   async function resetAll() {
-    if (!window.confirm("Xóa toàn bộ lịch sử và đưa tất cả nhân viên trở lại vòng quay?")) return;
     try {
       await request("/api/draw", { method: "POST", body: JSON.stringify({ action: "reset" }) });
-      flash("ok", "Đã reset chương trình");
+      flash("ok", "Reset OK");
       await loadData();
     } catch (error) {
       flash("error", error instanceof Error ? error.message : "Không thể reset");
+    }
+  }
+
+  async function viewBackup() {
+    setBackupLoading(true);
+    setBackupOpen(true);
+    try {
+      const data = await request<WinnersSessionBackup | { empty: true }>("/api/winners-backup");
+      if ("empty" in data && data.empty) {
+        setSessionBackup(null);
+      } else {
+        setSessionBackup(data as WinnersSessionBackup);
+      }
+    } catch (error) {
+      setBackupOpen(false);
+      flash("error", error instanceof Error ? error.message : "Không đọc được backup");
+    } finally {
+      setBackupLoading(false);
     }
   }
 
@@ -302,9 +344,15 @@ export function AdminDashboard() {
             Tiến Bước Rực Rỡ · Vạn Dặm Thăng Hoa
           </div>
         </div>
-        <a href="/display" target="_blank" className="btn btn-ghost ml-auto text-sm">
-          <MonitorUp size={17} /> <span className="hidden sm:inline">Mở Display</span>
-        </a>
+        <div className="ml-auto flex items-center gap-2">
+          <DataSourceBadge
+            onChanged={loadData}
+            onNotice={(type, text) => flash(type, text)}
+          />
+          <a href="/display" target="_blank" className="btn btn-ghost text-sm">
+            <MonitorUp size={17} /> <span className="hidden sm:inline">Mở Display</span>
+          </a>
+        </div>
       </header>
 
       <div className="flex min-h-[calc(100vh-5rem)]">
@@ -434,7 +482,16 @@ export function AdminDashboard() {
                         ))}
                         {!winners.length && <Empty text="Chưa có kết quả trúng thưởng" />}
                       </div>
-                      <button className="btn btn-danger mt-6 w-full shrink-0 text-sm" onClick={resetAll}><RefreshCcw size={16} /> Reset chương trình</button>
+                      <div className={`mt-6 grid shrink-0 gap-2 ${backupAvailable ? "sm:grid-cols-2" : ""}`}>
+                        {backupAvailable && (
+                          <button className="btn btn-ghost w-full text-sm" onClick={() => void viewBackup()}>
+                            <Archive size={16} /> Backup
+                          </button>
+                        )}
+                        <button className="btn btn-danger w-full text-sm" onClick={() => void resetAll()}>
+                          <RefreshCcw size={16} /> Reset
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -593,7 +650,10 @@ export function AdminDashboard() {
               {tab === "history" && (
                 <div className="mx-auto max-w-6xl">
                   <SectionTitle eyebrow="Winner archive" title="Lịch sử trúng thưởng" subtitle={`${winners.length} kết quả đã được ghi nhận`}>
-                    <button className="btn btn-ghost" onClick={resetAll}><RefreshCcw size={17} /> Reset toàn bộ</button>
+                    {backupAvailable && (
+                      <button className="btn btn-ghost" onClick={() => void viewBackup()}><Archive size={17} /> Backup</button>
+                    )}
+                    <button className="btn btn-ghost" onClick={() => void resetAll()}><RefreshCcw size={17} /> Reset</button>
                   </SectionTitle>
                   <div className="panel overflow-hidden">
                     <div className="overflow-x-auto">
@@ -658,6 +718,58 @@ export function AdminDashboard() {
         {navigation.map(({ id, label, icon: Icon }) => <button key={id} className={`grid min-w-16 place-items-center gap-1 rounded-xl px-2 py-2 text-[10px] ${tab === id ? "bg-violet-700 text-white" : "text-white/45"}`} onClick={() => setTab(id)}><Icon size={18} />{label.split(" ")[0]}</button>)}
       </nav>
 
+      {backupOpen && (
+        <Modal
+          title="Backup phiên trước"
+          wide
+          onClose={() => {
+            setBackupOpen(false);
+            setSessionBackup(null);
+          }}
+        >
+          {backupLoading ? (
+            <div className="grid h-40 place-items-center text-white/40">
+              <LoaderCircle className="animate-spin" size={28} />
+            </div>
+          ) : !sessionBackup ? (
+            <Empty text="Chưa có backup" />
+          ) : (
+            <>
+              <p className="mb-4 text-xs text-white/45">
+                {sessionBackup.winnerCount} người · {sessionBackup.source} ·{" "}
+                {new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" }).format(new Date(sessionBackup.backedUpAt))}
+              </p>
+              <div className="max-h-[55vh] overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+                <table className="w-full min-w-[640px] text-left text-sm">
+                  <thead className="sticky top-0 bg-[#161022] text-[11px] uppercase tracking-wider text-white/40">
+                    <tr>
+                      <th className="px-3 py-2">#</th>
+                      <th className="px-3 py-2">Mã NV</th>
+                      <th className="px-3 py-2">Tên</th>
+                      <th className="px-3 py-2">Giải</th>
+                      <th className="px-3 py-2">TT</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/8">
+                    {sessionBackup.winners.map((winner, index) => (
+                      <tr key={winner.id}>
+                        <td className="px-3 py-2.5 text-white/35">{index + 1}</td>
+                        <td className="px-3 py-2.5 font-mono text-cyan-300">{winner.employee_code}</td>
+                        <td className="px-3 py-2.5 font-semibold text-white">{formatEmployeeName(winner)}</td>
+                        <td className="px-3 py-2.5 text-white/70">{winner.prize_name}</td>
+                        <td className="px-3 py-2.5 text-white/50">
+                          {(winner.status ?? "awarded") === "forfeited" ? "Forfeit" : "OK"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+
       {employeeDraft && (
         <Modal title={employeeDraft.id ? "Chỉnh sửa nhân viên" : "Thêm nhân viên"} onClose={() => setEmployeeDraft(null)}>
           <Field label="Mã số nhân viên"><input className="input" value={employeeDraft.employee_code} onChange={(event) => setEmployeeDraft({ ...employeeDraft, employee_code: event.target.value })} /></Field>
@@ -714,10 +826,20 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="mb-4 block"><span className="mb-2 block text-xs font-bold uppercase tracking-wider text-white/40">{label}</span>{children}</label>;
 }
 
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Modal({
+  title,
+  onClose,
+  children,
+  wide,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
   return (
     <div className="admin-dark fixed inset-0 z-[60] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="panel w-full max-w-lg p-6 shadow-2xl">
+      <div className={`panel w-full p-6 shadow-2xl ${wide ? "max-w-3xl" : "max-w-lg"}`}>
         <div className="mb-6 flex items-center">
           <h2 className="text-xl font-bold text-white">{title}</h2>
           <button className="ml-auto rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white" onClick={onClose}><X size={18} /></button>

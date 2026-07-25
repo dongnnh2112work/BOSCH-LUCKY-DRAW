@@ -9,6 +9,7 @@ import {
   isDemoMode,
 } from "@/lib/demo-store";
 import { createAdminSupabase } from "@/lib/supabase";
+import { scheduleOfflineMirror } from "@/lib/sync-store";
 
 const employeeSchema = z.object({
   id: z.string().uuid().optional(),
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
         .upsert(rows, { onConflict: "employee_code" })
         .select();
       if (error) throw error;
+      scheduleOfflineMirror();
       return NextResponse.json(data, { status: 201 });
     }
 
@@ -88,6 +90,7 @@ export async function POST(request: NextRequest) {
         .upsert(rows, { onConflict: "employee_code" })
         .select();
       if (error) throw error;
+      scheduleOfflineMirror();
       return NextResponse.json(data, { status: 201 });
     }
 
@@ -108,6 +111,7 @@ export async function POST(request: NextRequest) {
         .upsert(rows, { onConflict: "employee_code" })
         .select();
       if (error) throw error;
+      scheduleOfflineMirror();
       return NextResponse.json({ employees: data, removed: 0, mode: "merge" }, { status: 201 });
     }
 
@@ -149,6 +153,7 @@ export async function POST(request: NextRequest) {
       removed = toDelete.length;
     }
 
+    scheduleOfflineMirror();
     return NextResponse.json({
       employees: upserted,
       removed,
@@ -172,6 +177,7 @@ export async function PATCH(request: NextRequest) {
       .select()
       .single();
     if (error) throw error;
+    scheduleOfflineMirror();
     return NextResponse.json(data);
   } catch (error) {
     return failure(error);
@@ -188,6 +194,7 @@ export async function DELETE(request: NextRequest) {
     const supabase = createAdminSupabase();
     const { error } = await supabase.from("employees").delete().eq("id", id);
     if (error) throw error;
+    scheduleOfflineMirror();
     return NextResponse.json({ ok: true });
   } catch (error) {
     return failure(error);

@@ -2,9 +2,11 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { resolveActiveSource } from "@/lib/data-source";
+import { backupWinnersSession } from "@/lib/winners-backup";
 import type { DrawState, Employee, ImportEmployee, Prize, Winner } from "@/types";
 
-interface DemoDatabase {
+export interface DemoDatabase {
   employees: Employee[];
   prizes: Prize[];
   winners: Winner[];
@@ -15,15 +17,16 @@ const databasePath = path.join(process.cwd(), "data", "demo-db.json");
 let mutationQueue = Promise.resolve();
 
 export function isDemoMode() {
-  // Onsite backup: force local JSON even when Supabase env is present.
-  if (/^(1|true|yes)$/i.test(process.env.LUCKY_DRAW_OFFLINE ?? "")) {
-    return true;
-  }
-  return !(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY
-  );
+  return resolveActiveSource() === "offline";
+}
+
+export async function getDemoDatabaseSnapshot(): Promise<DemoDatabase> {
+  return readDatabase();
+}
+
+export async function replaceDemoDatabase(database: DemoDatabase) {
+  assertDemoWritable();
+  await writeDatabase(database);
 }
 
 function assertDemoWritable() {
@@ -308,7 +311,8 @@ export async function demoForfeitWinner(winnerId: string) {
 }
 
 export async function demoReset() {
-  return mutate((database) => {
+  return mutate(async (database) => {
+    await backupWinnersSession(database.winners, "offline");
     database.winners = [];
     database.employees.forEach((employee) => { employee.won_at = null; });
     database.state = {

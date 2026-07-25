@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { demoDeletePrize, demoPrizes, demoSavePrize, isDemoMode } from "@/lib/demo-store";
 import { createAdminSupabase } from "@/lib/supabase";
+import { scheduleOfflineMirror } from "@/lib/sync-store";
 
 const prizeSchema = z.object({
   id: z.string().uuid().optional(),
@@ -56,6 +57,7 @@ export async function POST(request: NextRequest) {
       : supabase.from("prizes").insert(values);
     const { data, error } = await query.select().single();
     if (error) throw error;
+    scheduleOfflineMirror();
     return NextResponse.json(data, { status: id ? 200 : 201 });
   } catch (error) {
     return failure(error);
@@ -72,6 +74,7 @@ export async function DELETE(request: NextRequest) {
     const supabase = createAdminSupabase();
     const { error } = await supabase.from("prizes").delete().eq("id", id);
     if (error) throw error;
+    scheduleOfflineMirror();
     return NextResponse.json({ ok: true });
   } catch (error) {
     return failure(error);

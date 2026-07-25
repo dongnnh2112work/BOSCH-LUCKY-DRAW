@@ -9,6 +9,8 @@ import {
   isDemoMode,
 } from "@/lib/demo-store";
 import { createAdminSupabase } from "@/lib/supabase";
+import { scheduleOfflineMirror } from "@/lib/sync-store";
+import { backupWinnersSession } from "@/lib/winners-backup";
 
 const wait = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -116,6 +118,15 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminSupabase();
     if (body.action === "reset") {
       // Prefer explicit steps with WHERE clauses — Supabase rejects DELETE/UPDATE without WHERE.
+      const { data: winnerRows, error: winnersReadError } = await supabase
+        .from("winners")
+        .select(
+          "id, employee_id, prize_id, won_at, status, forfeited_at, employees(employee_code, title, full_name, department), prizes(name)",
+        )
+        .order("won_at", { ascending: false });
+      if (winnersReadError) throw winnersReadError;
+      await backupWinnersSession((winnerRows ?? []).map(mapWinnerRow), "supabase");
+
       const { data: current, error: readError } = await supabase
         .from("draw_state")
         .select("sequence")
@@ -148,6 +159,7 @@ export async function POST(request: NextRequest) {
         .not("won_at", "is", null);
       if (employeesError) throw employeesError;
 
+      scheduleOfflineMirror();
       return NextResponse.json({ ok: true });
     }
 
@@ -170,6 +182,7 @@ export async function POST(request: NextRequest) {
         })
         .eq("id", true);
       if (error) throw error;
+      scheduleOfflineMirror();
       return NextResponse.json({ ok: true });
     }
 
@@ -186,6 +199,7 @@ export async function POST(request: NextRequest) {
         remaining_awarded?: number;
         remaining_slots?: number;
       } | null;
+      scheduleOfflineMirror();
       return NextResponse.json({
         ok: true,
         winner_id: row?.out_winner_id ?? row?.winner_id ?? body.winner_id,
@@ -219,6 +233,7 @@ export async function POST(request: NextRequest) {
       .eq("winner_id", firstWinner.winner_id);
     if (winnerError) throw winnerError;
 
+    scheduleOfflineMirror();
     return NextResponse.json({
       winners: data.map((winner: {
         winner_id: string;
