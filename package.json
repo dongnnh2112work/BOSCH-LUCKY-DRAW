@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "offline": "LUCKY_DRAW_OFFLINE=true next dev",
+    "offline:start": "LUCKY_DRAW_OFFLINE=true next start",
+    "offline:restore": "cp data/demo-db.onsite-backup.json data/demo-db.json",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

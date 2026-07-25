@@ -15,6 +15,10 @@ const databasePath = path.join(process.cwd(), "data", "demo-db.json");
 let mutationQueue = Promise.resolve();
 
 export function isDemoMode() {
+  // Onsite backup: force local JSON even when Supabase env is present.
+  if (/^(1|true|yes)$/i.test(process.env.LUCKY_DRAW_OFFLINE ?? "")) {
+    return true;
+  }
   return !(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
