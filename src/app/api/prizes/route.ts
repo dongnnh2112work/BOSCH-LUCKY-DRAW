@@ -6,6 +6,7 @@ import { createAdminSupabase } from "@/lib/supabase";
 const prizeSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(300).default(""),
   quantity: z.coerce.number().int().min(1).max(1000),
   sort_order: z.coerce.number().int().default(0),
   is_active: z.boolean().default(true),

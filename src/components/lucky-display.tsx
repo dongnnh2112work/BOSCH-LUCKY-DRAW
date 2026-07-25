@@ -131,6 +131,7 @@ export function LuckyDisplay() {
       ? (isSpinning ? rollingCodes[0] ?? "------" : activeWinners[0]?.employee_code ?? "------")
       : shownCode;
   const prizeTitle = toVietnameseUpperCase(state.prize_name || state.winner?.prize_name || "");
+  const prizeDescription = (state.prize_description || "").trim();
 
   return (
     <main className="relative grid h-dvh max-h-dvh w-dvw place-items-center overflow-hidden bg-black text-white [font-family:var(--font-be-vietnam)]">
@@ -161,15 +162,28 @@ export function LuckyDisplay() {
 
         <section className="relative z-20 flex h-full w-full flex-col items-center justify-center px-[96px] py-[64px] text-center">
           <div className="flex w-full flex-col items-center gap-6">
-            <motion.p
-              key={prizeTitle || "empty-prize"}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: .45 }}
-              className="max-w-[1600px] shrink-0 text-[88px] font-bold tracking-[.12em] holo-text drop-shadow-[0_8px_40px_rgba(120,90,255,.35)]"
-            >
-              {prizeTitle || "Chuẩn Bị Quay Số"}
-            </motion.p>
+            <div className="flex flex-col items-center gap-3">
+              <motion.p
+                key={prizeTitle || "empty-prize"}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: .45 }}
+                className="max-w-[1600px] shrink-0 text-[88px] font-bold tracking-[.12em] holo-text drop-shadow-[0_8px_40px_rgba(120,90,255,.35)]"
+              >
+                {prizeTitle || "Chuẩn Bị Quay Số"}
+              </motion.p>
+              {prizeDescription ? (
+                <motion.p
+                  key={`desc-${prizeDescription}`}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: .4, delay: .05 }}
+                  className="max-w-[1400px] text-[36px] font-medium tracking-[.04em] text-white/65"
+                >
+                  {prizeDescription}
+                </motion.p>
+              ) : null}
+            </div>
 
             <div className="flex w-full flex-col items-center">
               {isBatch && !isIdle ? (

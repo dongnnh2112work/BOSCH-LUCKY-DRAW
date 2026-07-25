@@ -14,6 +14,7 @@ export interface Employee {
 export interface Prize {
   id: string;
   name: string;
+  description: string;
   quantity: number;
   sort_order: number;
   is_active: boolean;
@@ -39,6 +40,7 @@ export interface DrawState {
   sequence: number;
   prize_id: string | null;
   prize_name?: string | null;
+  prize_description?: string | null;
   winner_id: string | null;
   winner_ids?: string[];
   winner?: Winner | null;

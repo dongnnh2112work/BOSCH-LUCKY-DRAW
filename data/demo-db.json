@@ -97,21 +97,24 @@
       "name": "Giải Đặc Biệt",
       "quantity": 1,
       "sort_order": 1,
-      "is_active": true
+      "is_active": true,
+      "description": "Xe VinFast VF8"
     },
     {
       "id": "20000000-0000-4000-8000-000000000002",
       "name": "Giải Nhất",
       "quantity": 2,
       "sort_order": 2,
-      "is_active": true
+      "is_active": true,
+      "description": "iPhone 16 Pro Max"
     },
     {
       "id": "20000000-0000-4000-8000-000000000003",
       "name": "Giải Nhì",
       "quantity": 10,
       "sort_order": 3,
-      "is_active": true
+      "is_active": true,
+      "description": "Apple Watch Ultra 2"
     }
   ],
   "winners": [],

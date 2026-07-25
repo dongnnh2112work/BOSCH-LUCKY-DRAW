@@ -28,10 +28,13 @@ export async function GET() {
       prize_name: string;
       status: "awarded" | "forfeited";
     }[] = [];
+    let prizeName: string | null = null;
+    let prizeDescription: string | null = null;
+
     if (winnerIds.length) {
       const { data, error: winnerError } = await supabase
         .from("winners")
-        .select("id, employee_id, prize_id, won_at, status, employees(employee_code, title, full_name, department), prizes(name)")
+        .select("id, employee_id, prize_id, won_at, status, employees(employee_code, title, full_name, department), prizes(name, description)")
         .in("id", winnerIds);
       if (winnerError) throw winnerError;
       winners = winnerIds.flatMap((id) => {
@@ -45,7 +48,9 @@ export async function GET() {
           full_name?: string;
           department?: string;
         } | null;
-        const prz = prize as { name?: string } | null;
+        const prz = prize as { name?: string; description?: string } | null;
+        if (!prizeName) prizeName = prz?.name ?? null;
+        if (!prizeDescription) prizeDescription = prz?.description ?? null;
         return [{
           id: row.id,
           employee_id: row.employee_id,
@@ -60,20 +65,22 @@ export async function GET() {
         }];
       });
     }
-    let prizeName: string | null = winners[0]?.prize_name ?? null;
-    if (!prizeName && state.prize_id) {
+
+    if (state.prize_id) {
       const { data: prize, error: prizeError } = await supabase
         .from("prizes")
-        .select("name")
+        .select("name, description")
         .eq("id", state.prize_id)
         .maybeSingle();
       if (prizeError) throw prizeError;
-      prizeName = prize?.name ?? null;
+      prizeName = prize?.name ?? prizeName;
+      prizeDescription = prize?.description ?? prizeDescription;
     }
 
     return NextResponse.json({
       ...state,
       prize_name: prizeName,
+      prize_description: prizeDescription,
       winner_ids: winners.map((winner) => winner.id),
       winner: winners[0] ?? null,
       winners,

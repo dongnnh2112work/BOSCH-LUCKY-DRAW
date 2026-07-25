@@ -12,10 +12,10 @@ import { formatEmployeeName, type Employee, type ImportEmployee, type Prize, typ
 
 type Tab = "draw" | "employees" | "prizes" | "history";
 type EmployeeDraft = Pick<Employee, "employee_code" | "title" | "full_name" | "department" | "is_active"> & { id?: string };
-type PrizeDraft = Pick<Prize, "name" | "quantity" | "sort_order" | "is_active"> & { id?: string };
+type PrizeDraft = Pick<Prize, "name" | "description" | "quantity" | "sort_order" | "is_active"> & { id?: string };
 
 const emptyEmployee: EmployeeDraft = { employee_code: "", title: "", full_name: "", department: "", is_active: true };
-const emptyPrize: PrizeDraft = { name: "", quantity: 1, sort_order: 0, is_active: true };
+const emptyPrize: PrizeDraft = { name: "", description: "", quantity: 1, sort_order: 0, is_active: true };
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -568,10 +568,13 @@ export function AdminDashboard() {
                           <div className="grid size-12 place-items-center rounded-xl bg-violet-600 text-white"><Gift size={22} /></div>
                           <div className="ml-4">
                             <p className="font-bold text-white">{prize.name}</p>
+                            {prize.description?.trim() ? (
+                              <p className="mt-1 text-sm text-cyan-300/80">{prize.description}</p>
+                            ) : null}
                             <p className="mt-1 text-xs text-white/40">Thứ tự {prize.sort_order} · {prize.is_active ? "Đang hoạt động" : "Đã tắt"}</p>
                           </div>
                           <div className="ml-auto flex">
-                            <button className="p-2 text-white/40 hover:text-cyan-300" onClick={() => setPrizeDraft({ id: prize.id, name: prize.name, quantity: prize.quantity, sort_order: prize.sort_order, is_active: prize.is_active })}><Pencil size={16} /></button>
+                            <button className="p-2 text-white/40 hover:text-cyan-300" onClick={() => setPrizeDraft({ id: prize.id, name: prize.name, description: prize.description ?? "", quantity: prize.quantity, sort_order: prize.sort_order, is_active: prize.is_active })}><Pencil size={16} /></button>
                             <button className="p-2 text-white/40 hover:text-rose-300" onClick={() => void deletePrize(prize)}><Trash2 size={16} /></button>
                           </div>
                         </div>
@@ -669,6 +672,14 @@ export function AdminDashboard() {
       {prizeDraft && (
         <Modal title={prizeDraft.id ? "Chỉnh sửa hạng mục" : "Thêm hạng mục"} onClose={() => setPrizeDraft(null)}>
           <Field label="Tên giải thưởng"><input className="input" value={prizeDraft.name} onChange={(event) => setPrizeDraft({ ...prizeDraft, name: event.target.value })} /></Field>
+          <Field label="Mô tả / giá trị giải">
+            <input
+              className="input"
+              placeholder="VD: iPhone 16 Pro · 30.000.000đ"
+              value={prizeDraft.description}
+              onChange={(event) => setPrizeDraft({ ...prizeDraft, description: event.target.value })}
+            />
+          </Field>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Số lượng"><input className="input" type="number" min={1} value={prizeDraft.quantity} onChange={(event) => setPrizeDraft({ ...prizeDraft, quantity: Number(event.target.value) })} /></Field>
             <Field label="Thứ tự"><input className="input" type="number" value={prizeDraft.sort_order} onChange={(event) => setPrizeDraft({ ...prizeDraft, sort_order: Number(event.target.value) })} /></Field>

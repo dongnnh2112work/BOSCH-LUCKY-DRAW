@@ -1,7 +1,7 @@
-insert into public.prizes (name, quantity, sort_order) values
-  ('Giải Đặc Biệt', 1, 1),
-  ('Giải Nhất', 2, 2),
-  ('Giải Nhì', 3, 3);
+insert into public.prizes (name, description, quantity, sort_order) values
+  ('Giải Đặc Biệt', 'Xe VinFast VF8', 1, 1),
+  ('Giải Nhất', 'iPhone 16 Pro Max', 2, 2),
+  ('Giải Nhì', 'Apple Watch Ultra 2', 3, 3);
 
 insert into public.employees (employee_code, title, full_name, department) values
   ('MBHL-A102', 'Anh', 'Nguyễn Minh Anh', 'Kinh doanh'),

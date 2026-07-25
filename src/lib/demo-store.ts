@@ -248,10 +248,13 @@ export async function demoState(): Promise<DrawState> {
     });
   const prize = database.state.prize_id
     ? database.prizes.find((item) => item.id === database.state.prize_id)
-    : null;
+    : winners[0]
+      ? database.prizes.find((item) => item.id === winners[0].prize_id)
+      : null;
   return {
     ...database.state,
     prize_name: prize?.name ?? winners[0]?.prize_name ?? null,
+    prize_description: prize?.description ?? null,
     winner_ids: winners.map((winner) => winner.id),
     winner: winners[0] ?? null,
     winners,
