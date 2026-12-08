@@ -12,14 +12,23 @@ const beVietnamPro = localFont({
   display: "swap",
 });
 
+const boschSans = localFont({
+  src: [
+    { path: "./fonts/BoschSans-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/BoschSans-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-bosch-sans",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "MB Lucky Draw — Tiến Bước Rực Rỡ",
-  description: "Hệ thống quay số may mắn · Vạn Dặm Thăng Hoa",
+  title: "BOSCH Lucky Draw — Boost 27",
+  description: "Hệ thống quay số may mắn · BOSCH BGSW",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi" className={beVietnamPro.variable}>
+    <html lang="vi" className={`${beVietnamPro.variable} ${boschSans.variable}`}>
       <body>{children}</body>
     </html>
   );

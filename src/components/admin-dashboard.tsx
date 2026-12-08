@@ -344,20 +344,20 @@ export function AdminDashboard() {
   ];
 
   return (
-    <main className="admin-dark min-h-screen text-[#edecf7] [font-family:var(--font-be-vietnam)]">
-      <header className="sticky top-0 z-30 flex h-20 items-center border-b border-white/10 bg-[#0a0618]/80 px-5 backdrop-blur-xl lg:px-8">
+    <main className="admin-dark min-h-screen text-[#edf4ff] [font-family:var(--font-bosch-sans),var(--font-be-vietnam),sans-serif]">
+      <header className="sticky top-0 z-30 flex h-20 items-center border-b border-white/10 bg-[#04091c]/85 px-5 backdrop-blur-xl lg:px-8">
         <Image
-          src="/brand/logo.png"
-          alt="MB"
-          width={786}
-          height={258}
+          src="/brand/bosch/bosch-logo.png"
+          alt="BOSCH"
+          width={306}
+          height={82}
           priority
-          className="h-9 w-auto drop-shadow-[0_2px_16px_rgba(120,90,255,.45)]"
+          className="h-8 w-auto drop-shadow-[0_2px_14px_rgba(124,224,255,.35)]"
         />
-        <div className="ml-3 border-l border-white/15 pl-3">
+        <div className="ml-4 border-l border-white/15 pl-4">
           <div className="font-bold tracking-tight text-white">Lucky Draw Console</div>
-          <div className="text-[11px] font-semibold uppercase tracking-[.2em] holo-text">
-            Tiến Bước Rực Rỡ · Vạn Dặm Thăng Hoa
+          <div className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#7ce0ff]">
+            Boost 27 · BGSW Lucky Draw
           </div>
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -378,7 +378,7 @@ export function AdminDashboard() {
               <button key={id} onClick={() => setTab(id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
                   tab === id
-                    ? "bg-gradient-to-r from-violet-700 to-fuchsia-600 text-white shadow-lg shadow-violet-900/40"
+                    ? "bg-gradient-to-r from-[#188eef] to-[#3fa1f2] text-white shadow-lg shadow-sky-900/40"
                     : "text-white/65 hover:bg-white/8 hover:text-white"
                 }`}>
                 <Icon size={18} /> {label}
@@ -415,7 +415,7 @@ export function AdminDashboard() {
 
                   <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_.75fr] xl:items-stretch">
                     <div className="panel relative overflow-hidden p-6 md:p-10">
-                      <div className="absolute right-0 top-0 h-40 w-40 rounded-bl-full bg-violet-500/10" />
+                      <div className="absolute right-0 top-0 h-40 w-40 rounded-bl-full bg-sky-500/10" />
                       <div className="relative">
                         <label className="text-xs font-bold uppercase tracking-[.17em] text-white/40">Hạng mục đang quay</label>
                         <select className="input mt-3 h-14 text-lg font-semibold" value={selectedPrize} onChange={(event) => setSelectedPrize(event.target.value)}>
@@ -427,7 +427,7 @@ export function AdminDashboard() {
 
                         <div className="my-9 flex items-center gap-4">
                           <span className="h-px flex-1 bg-white/10" />
-                          <div className="relative grid size-28 place-items-center rounded-full bg-violet-500/15">
+                          <div className="relative grid size-28 place-items-center rounded-full bg-sky-500/15">
                             <span className="absolute inset-2 rounded-full border border-violet-300/20" />
                             <Sparkles className="text-cyan-300" size={38} />
                           </div>

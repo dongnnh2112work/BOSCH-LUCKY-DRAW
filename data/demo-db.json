@@ -529,7 +529,7 @@
       "full_name": "Hồ Việt Dũng",
       "department": "Banca HO",
       "is_active": true,
-      "won_at": null
+      "won_at": "2026-12-08T12:02:09.872Z"
     },
     {
       "id": "036a21bc-4c80-4b19-885c-c0c2bba4f67d",
@@ -853,7 +853,7 @@
       "full_name": "Huỳnh Ngọc Tuấn",
       "department": "Banca Sales-force",
       "is_active": true,
-      "won_at": null
+      "won_at": "2026-12-08T12:07:40.551Z"
     },
     {
       "id": "f3263f2b-51f3-4f26-950e-fe36fca98537",
@@ -1015,7 +1015,7 @@
       "full_name": "Đỗ Thị Kim Ánh",
       "department": "IT",
       "is_active": true,
-      "won_at": null
+      "won_at": "2026-12-08T12:07:40.551Z"
     },
     {
       "id": "1d937187-d51a-4379-88a0-a4a35ee575cc",
@@ -1465,7 +1465,7 @@
       "full_name": "Trịnh Lan Hương",
       "department": "OP",
       "is_active": true,
-      "won_at": null
+      "won_at": "2026-12-08T12:07:40.551Z"
     },
     {
       "id": "b0a70929-9204-463d-83e3-612c10f398f9",
@@ -4012,7 +4012,7 @@
       "full_name": "Nguyễn Thị Kim Ngọc",
       "department": "Banca Sales-force",
       "is_active": true,
-      "won_at": null
+      "won_at": "2026-12-08T12:07:40.551Z"
     },
     {
       "id": "f0489c19-7998-427f-bd7f-d8f92377ffdb",
@@ -5551,7 +5551,7 @@
       "full_name": "ĐỖ THỊ PHƯƠNG THẢO",
       "department": "Banca Sales-force",
       "is_active": true,
-      "won_at": null
+      "won_at": "2026-12-08T12:07:40.551Z"
     },
     {
       "id": "84ebf86b-b357-44c7-971f-c2dd065d9f96",
@@ -5899,9 +5899,9 @@
   "prizes": [
     {
       "id": "9b3289a3-95c0-401a-9fff-4a0996eacb8c",
-      "name": "Giải Khởi Bước",
-      "description": "500.000 VNĐ",
-      "quantity": 20,
+      "name": "1st Prize",
+      "description": "Bosch Dishwasher Series 4 - Germany",
+      "quantity": 1,
       "sort_order": 1,
       "is_active": true
     },
@@ -5938,12 +5938,85 @@
       "is_active": true
     }
   ],
-  "winners": [],
+  "winners": [
+    {
+      "id": "76d1b0b4-8bab-4f2d-bc8d-3050a2a2d471",
+      "employee_id": "dc4a8359-f900-430d-aec5-1eaff2550ac5",
+      "prize_id": "004ce208-03a4-46f1-8d93-92edd2332c39",
+      "employee_code": "1001888",
+      "title": "",
+      "full_name": "Huỳnh Ngọc Tuấn",
+      "department": "Banca Sales-force",
+      "prize_name": "Giải Vững Bước",
+      "won_at": "2026-12-08T12:07:40.551Z",
+      "status": "awarded"
+    },
+    {
+      "id": "e46674e9-4803-4027-bc6f-3e89e79eda51",
+      "employee_id": "85eafa45-52e0-406d-bfa0-326e76a43ade",
+      "prize_id": "004ce208-03a4-46f1-8d93-92edd2332c39",
+      "employee_code": "1001336",
+      "title": "",
+      "full_name": "Đỗ Thị Kim Ánh",
+      "department": "IT",
+      "prize_name": "Giải Vững Bước",
+      "won_at": "2026-12-08T12:07:40.551Z",
+      "status": "awarded"
+    },
+    {
+      "id": "9af63dd2-c243-4562-abbd-99e1edec7820",
+      "employee_id": "8a759df4-7f6c-4f04-b8c1-fcb298bea2d0",
+      "prize_id": "004ce208-03a4-46f1-8d93-92edd2332c39",
+      "employee_code": "1002114",
+      "title": "",
+      "full_name": "ĐỖ THỊ PHƯƠNG THẢO",
+      "department": "Banca Sales-force",
+      "prize_name": "Giải Vững Bước",
+      "won_at": "2026-12-08T12:07:40.551Z",
+      "status": "awarded"
+    },
+    {
+      "id": "872ff05e-7bbc-48e6-baf9-24f6cdee3990",
+      "employee_id": "5cf9b312-a94a-4ca5-b491-5e58af5697ca",
+      "prize_id": "004ce208-03a4-46f1-8d93-92edd2332c39",
+      "employee_code": "1000917",
+      "title": "",
+      "full_name": "Trịnh Lan Hương",
+      "department": "OP",
+      "prize_name": "Giải Vững Bước",
+      "won_at": "2026-12-08T12:07:40.551Z",
+      "status": "awarded"
+    },
+    {
+      "id": "c1e6f851-a06d-477a-8b46-1c41fda0c827",
+      "employee_id": "6a56c773-7b91-443d-b772-a39174d4255a",
+      "prize_id": "004ce208-03a4-46f1-8d93-92edd2332c39",
+      "employee_code": "1000742",
+      "title": "",
+      "full_name": "Nguyễn Thị Kim Ngọc",
+      "department": "Banca Sales-force",
+      "prize_name": "Giải Vững Bước",
+      "won_at": "2026-12-08T12:07:40.551Z",
+      "status": "awarded"
+    },
+    {
+      "id": "e670ac8d-571f-4909-9421-b41ec5819bdf",
+      "employee_id": "9e37fbf2-ac3b-4889-935f-a605fe17d6c8",
+      "prize_id": "9b3289a3-95c0-401a-9fff-4a0996eacb8c",
+      "employee_code": "1001983",
+      "title": "",
+      "full_name": "Hồ Việt Dũng",
+      "department": "Banca HO",
+      "prize_name": "Giải Khởi Bước",
+      "won_at": "2026-12-08T12:02:09.872Z",
+      "status": "awarded"
+    }
+  ],
   "state": {
     "phase": "idle",
-    "prize_id": null,
+    "prize_id": "9b3289a3-95c0-401a-9fff-4a0996eacb8c",
     "winner_id": null,
     "winner_ids": [],
-    "sequence": 201
+    "sequence": 204
   }
 }

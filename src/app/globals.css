@@ -98,8 +98,8 @@ button { cursor: pointer; }
 .btn:disabled { cursor: not-allowed; opacity: .5; }
 .btn-primary {
   color: white;
-  background: linear-gradient(120deg, var(--violet), var(--magenta));
-  box-shadow: 0 10px 26px rgb(255 47 160 / 26%);
+  background: linear-gradient(120deg, #188eef, #3fa1f2);
+  box-shadow: 0 10px 26px rgb(24 142 239 / 28%);
 }
 .btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
 .btn-danger { color: #c01262; background: #ffeef6; }
@@ -116,13 +116,13 @@ button { cursor: pointer; }
 }
 .input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgb(107 40 217 / 14%); }
 
-/* Admin dark console */
+/* Admin dark console (Bosch Navy) */
 .admin-dark {
-  color: #edecf7;
+  color: #edf4ff;
   background:
-    radial-gradient(circle at 88% -8%, rgb(107 40 217 / 28%) 0%, transparent 36%),
-    radial-gradient(circle at -8% 110%, rgb(52 226 242 / 12%) 0%, transparent 40%),
-    linear-gradient(160deg, #070317 0%, #12082f 48%, #0a0618 100%);
+    radial-gradient(circle at 88% -8%, rgb(24 142 239 / 24%) 0%, transparent 38%),
+    radial-gradient(circle at -8% 110%, rgb(124 224 255 / 12%) 0%, transparent 40%),
+    linear-gradient(160deg, #04091c 0%, #09163a 48%, #050c24 100%);
 }
 .admin-dark .panel {
   background: rgb(255 255 255 / 4%);
@@ -149,8 +149,8 @@ button { cursor: pointer; }
   border: 1px solid rgb(255 255 255 / 12%);
 }
 .admin-dark .input:focus {
-  border-color: rgb(139 92 246 / 80%);
-  box-shadow: 0 0 0 3px rgb(107 40 217 / 28%);
+  border-color: rgb(63 161 242 / 85%);
+  box-shadow: 0 0 0 3px rgb(24 142 239 / 28%);
 }
 .admin-dark select.input option {
   color: #1a0f3d;
