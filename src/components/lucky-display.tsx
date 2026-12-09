@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import confetti from "canvas-confetti";
 import { Expand, RotateCw } from "lucide-react";
-import { createBrowserSupabase } from "@/lib/supabase";
+import { createBrowserSupabase, DB_SCHEMA } from "@/lib/supabase";
 import { formatEmployeeName, toVietnameseUpperCase, type DrawState, type Winner } from "@/types";
 
 const LED_WIDTH = 5504;
@@ -125,7 +125,7 @@ export function LuckyDisplay() {
     const supabase = createBrowserSupabase();
     const channel = supabase
       ?.channel("draw-state-display")
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "draw_state" }, () => void loadState())
+      .on("postgres_changes", { event: "UPDATE", schema: DB_SCHEMA, table: "draw_state" }, () => void loadState())
       .subscribe();
 
     // Admin cùng máy/bật tab → spin ngay khi bấm, không chờ API.

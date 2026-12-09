@@ -1,0 +1,8 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "tlmidksmoxnearhicbma",
+  "api": {
+    // Expose the isolated `bosch` schema (BOSCH Lucky Draw) alongside the defaults.
+    "schemas": ["public", "graphql_public", "bosch"]
+  }
+}
